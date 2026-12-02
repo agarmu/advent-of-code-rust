@@ -37,14 +37,18 @@ pub fn read_file(folder: &str, year: u16, day: Day) -> String {
 }
 
 /// Runs a part on the parsed example input, e.g. `example!(part_one)`.
+/// Pass a part number to use that part's own example file, e.g. `example!(part_two, 2)` reads `DD-2.txt`.
 #[macro_export]
 macro_rules! example {
     ($part:ident) => {
+        $crate::example!(@run $part, $crate::template::read_file("examples", YEAR, DAY))
+    };
+    ($part:ident, $n:expr) => {
+        $crate::example!(@run $part, $crate::template::read_file_part("examples", YEAR, DAY, $n))
+    };
+    (@run $part:ident, $input:expr) => {
         $part(
-            &$crate::template::runner::ParseResult::into_parsed(parse(
-                &$crate::template::read_file("examples", YEAR, DAY),
-            ))
-            .unwrap(),
+            &$crate::template::runner::ParseResult::into_parsed(parse(&$input)).unwrap(),
         )
     };
 }

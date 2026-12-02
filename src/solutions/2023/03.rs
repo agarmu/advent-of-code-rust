@@ -204,12 +204,12 @@ mod tests {
     #[test]
     fn test_part_one() {
         let result = example!(part_one);
-        assert_eq!(result, None);
+        assert_eq!(result, Some(4361));
     }
 
     #[test]
     fn test_part_two() {
         let result = example!(part_two);
-        assert_eq!(result, None);
+        assert_eq!(result, Some(467835));
     }
 }

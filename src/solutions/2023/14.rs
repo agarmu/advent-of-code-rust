@@ -115,6 +115,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = example!(part_two);
-        assert_eq!(result, None);
+        assert_eq!(result, Some(64));
     }
 }

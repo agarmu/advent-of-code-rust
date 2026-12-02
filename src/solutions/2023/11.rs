@@ -108,12 +108,13 @@ mod tests {
     #[test]
     fn test_part_one() {
         let result = example!(part_one);
-        assert_eq!(result, None);
+        assert_eq!(result, Some(374));
     }
 
     #[test]
     fn test_part_two() {
-        let result = example!(part_two);
-        assert_eq!(result, None);
+        let input = advent_of_code::template::read_file("examples", YEAR, DAY);
+        let result = find_min_distance::<10>(&parse(&input).unwrap());
+        assert_eq!(result, 1030);
     }
 }
