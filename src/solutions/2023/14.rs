@@ -24,7 +24,7 @@ pub fn up(data: &mut Vec<Vec<u8>>, height: usize, width: usize) {
 
 pub fn down(data: &mut Vec<Vec<u8>>, height: usize, width: usize) {
     for x in 0..width {
-        for mut y in 0..height {
+        for mut y in (0..height).rev() {
             if data[y][x] != b'O' { continue; }
             data[y][x] = b'.';
             while y < height && data[y][x] == b'.' {
@@ -52,7 +52,7 @@ pub fn left(data: &mut Vec<Vec<u8>>, height: usize, width: usize) {
 
 pub fn right(data: &mut Vec<Vec<u8>>, height: usize, width: usize) {
     for y in 0..height {
-        for mut x in 0..width {
+        for mut x in (0..width).rev() {
             if data[y][x] != b'O' { continue; }
             data[y][x] = b'.';
             while x < width && data[y][x] == b'.' {
@@ -82,23 +82,18 @@ pub fn part_two(input: &[Vec<u8>]) -> Option<usize> {
     let mut data = input.to_vec();
     let mut states = HashMap::<Vec<Vec<u8>>, usize>::new();
     let mut scores = Vec::with_capacity(1000);
-    let mut i = 0usize;
     let width = data[0].len();
     let height = data.len();
-    while i < 1000000000 {
-        if states.contains_key(&data) { break; } // previously happened!
-        for f in [up, right, down, left]  {
+    let (start, end) = loop {
+        for f in [up, left, down, right] {
             f(&mut data, height, width);
         }
-        states.insert(data.clone(), i);
         scores.push(score(&data));
-        i+= 1;
-    }
-    // find loop length
-    let i_s = states.get(&data).unwrap();
-    let loop_len = i - i_s;
-    let ip = (1000000000 - i) % loop_len + i_s;
-    Some(scores[ip])
+        if let Some(previous) = states.insert(data.clone(), states.len()) {
+            break (previous, states.len());
+        }
+    };
+    Some(scores[start + (1000000000 - 1 - start) % (end - start)])
 }
 
 #[cfg(test)]

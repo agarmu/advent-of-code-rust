@@ -21,7 +21,7 @@ impl Direction {
 
 #[inline(always)]
 const fn conv_dig(x: u8) -> u32 {
-    (x - b'A') as u32
+    x as u32
 }
 
 #[inline(always)]

@@ -6,14 +6,13 @@ fn parse(input: &str) -> Option<(&str, &str)> {
     Some((time, dist))
 }
 
-const DELTA: f32 = 0.001;
-pub fn part_one(&(time, dist): &(&str, &str)) -> Option<u32> {
+pub fn part_one(&(time, dist): &(&str, &str)) -> Option<u64> {
     let times = time
         .split_ascii_whitespace()
-        .map(|x| x.bytes().fold(0.0f32, |a, x| 10.0 * a + (x - b'0') as f32));
+        .map(|x| x.bytes().fold(0u64, |a, x| 10 * a + (x - b'0') as u64));
     let distances = dist
         .split_ascii_whitespace()
-        .map(|x| x.bytes().fold(0.0f32, |a, x| 10.0 * a + (x - b'0') as f32));
+        .map(|x| x.bytes().fold(0u64, |a, x| 10 * a + (x - b'0') as u64));
     Some(
         times
             .zip(distances)
@@ -23,23 +22,24 @@ pub fn part_one(&(time, dist): &(&str, &str)) -> Option<u32> {
 }
 
 #[inline(always)]
-fn do_calculation(time: f32, dist: f32) -> u32 {
-    let disc = time * time - 4.0 * dist;
-    let disc = disc.sqrt() / 2.0;
-    let min = (f32::max(0.0, time / 2.0 - disc) + DELTA + 0.5) as u32;
-    let max = (f32::min(time, time / 2.0 + disc) - DELTA) as u32;
-    max - min + 1
+fn do_calculation(time: u64, dist: u64) -> u64 {
+    let root = (time * time - 4 * dist).isqrt();
+    let mut start = (time - root).div_ceil(2);
+    if start * (time - start) > dist {
+        start -= 1;
+    }
+    time - 2 * start - 1
 }
 
-pub fn part_two(&(time, dist): &(&str, &str)) -> Option<u32> {
+pub fn part_two(&(time, dist): &(&str, &str)) -> Option<u64> {
     let time = time
         .bytes()
         .filter(|x| x.is_ascii_digit())
-        .fold(0.0f32, |a, x| 10.0 * a + (x - b'0') as f32);
+        .fold(0u64, |a, x| 10 * a + (x - b'0') as u64);
     let dist = dist
         .bytes()
         .filter(|x| x.is_ascii_digit())
-        .fold(0.0f32, |a, x| 10.0 * a + (x - b'0') as f32);
+        .fold(0u64, |a, x| 10 * a + (x - b'0') as u64);
     Some(do_calculation(time, dist))
 }
 

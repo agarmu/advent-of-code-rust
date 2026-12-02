@@ -16,15 +16,16 @@ pub struct Record {
 }
 
 impl Record {
-    fn parse<const N: usize>(x: &str) -> Self {
+    fn parse(x: &str) -> Self {
         let (f, l) = x.split_once(" ").unwrap();
-        let mut springs = f.bytes().map(Spring::parse).collect_vec();
-        let mut counts = l.split(",").filter_map(|x| x.parse().ok()).collect_vec();
-        if N > 1 {
-            springs.push(Spring::Unknown);
-            springs = springs.repeat(5);
-            counts = counts.repeat(5);
-        }
+        let springs = f.bytes().map(Spring::parse).collect_vec();
+        let counts = l.split(",").filter_map(|x| x.parse().ok()).collect_vec();
+        Self { springs, counts }
+    }
+
+    fn unfold(&self) -> Self {
+        let springs = vec![self.springs.as_slice(); 5].join(&Spring::Unknown);
+        let counts = self.counts.repeat(5);
         Self { springs, counts }
     }
 
@@ -80,7 +81,7 @@ impl Spring {
 }
 
 fn parse(input: &str) -> Option<Vec<Record>> {
-    Some(input.lines().map(Record::parse::<1>).collect())
+    Some(input.lines().map(Record::parse).collect())
 }
 
 pub fn part_one(input: &[Record]) -> Option<u64> {
@@ -93,8 +94,13 @@ pub fn part_one(input: &[Record]) -> Option<u64> {
     )
 }
 
-pub fn part_two(_input: &[Record]) -> Option<u64> {
-    None
+pub fn part_two(input: &[Record]) -> Option<u64> {
+    Some(
+        input
+            .iter()
+            .map(|x| Record::count_valid_arrangements(x.unfold()))
+            .sum(),
+    )
 }
 
 #[cfg(test)]
@@ -111,6 +117,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = example!(part_two);
-        assert_eq!(result, None);
+        assert_eq!(result, Some(525152));
     }
 }
