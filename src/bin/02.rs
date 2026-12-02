@@ -3,7 +3,7 @@ use itertools::Itertools;
 advent_of_code::solution!(2);
 
 #[repr(u8)]
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, PartialEq, Eq)]
 pub enum Color {
     Red,
     Orange,
@@ -14,8 +14,8 @@ pub enum Color {
 }
 
 impl Color {
-    fn dist_to_next(&self, next: Color) -> u64 {
-        let (from, to) = (*self as u64, next as u64);
+    fn dist_to_next(self, next: Color) -> u64 {
+        let (from, to) = (self as u64, next as u64);
         if to > from { to - from } else { 6 - from + to }
     }
 }
@@ -39,29 +39,26 @@ fn parse(input: &str) -> Result<Vec<Color>, &'static str> {
     input.trim().chars().map(Color::try_from).collect()
 }
 
-fn total_distance(program: impl Iterator<Item = Color>) -> Option<u64> {
+pub fn part_one(input: &[Color]) -> Option<u64> {
     std::iter::once(Color::Red)
-        .chain(program)
+        .chain(input.iter().copied())
         .tuple_windows()
         .map(|(x, y)| x.dist_to_next(y))
         .sum1()
 }
 
-pub fn part_one(input: &[Color]) -> Option<u64> {
-    total_distance(input.iter().copied())
-}
-
 pub fn part_two(input: &[Color]) -> Option<u64> {
     use Color::*;
-    let counts = input.iter().fold([0usize; 6], |mut counts, &c| {
-        counts[c as usize] += 1;
-        counts
-    });
+    let count = |c| input.iter().filter(|&&x| x == c).count() as u64;
 
-    let rearranged = [Red, Violet, Blue, Green, Yellow, Orange]
+    let (_, dist) = [Red, Violet, Blue, Green, Yellow, Orange]
         .into_iter()
-        .flat_map(|c| std::iter::repeat_n(c, counts[c as usize]));
-    total_distance(rearranged)
+        .map(|c| (c, count(c)))
+        .filter(|&(_, n)| n > 0)
+        .fold((Red, 0), |(at, dist), (c, n)| {
+            (c, dist + at.dist_to_next(c) + (n - 1) * c.dist_to_next(c))
+        });
+    Some(dist)
 }
 
 #[cfg(test)]
