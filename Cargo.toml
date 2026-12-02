@@ -36,6 +36,7 @@ num = "0.4.3"
 nalgebra = "0.35.0"
 bit-vec = "0.10.2"
 partitions = { git = "https://github.com/DDOtten/partitions", version = "0.2.4" }
+bytemuck = { version = "1.25.2", features = ["derive"] }
 
 [build-dependencies]
 glob = "0.3.4"

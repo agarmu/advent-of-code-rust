@@ -1,35 +1,31 @@
-use itertools::Itertools;
-
 advent_of_code::solution!(2026, 2);
 
 #[repr(u8)]
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[derive(Copy, Clone, PartialEq, Eq, bytemuck::CheckedBitPattern, bytemuck::NoUninit)]
 pub enum Color {
-    Red,
-    Orange,
-    Yellow,
-    Green,
-    Blue,
-    Violet,
+    Red = b'r',
+    Orange = b'o',
+    Yellow = b'y',
+    Green = b'g',
+    Blue = b'b',
+    Violet = b'v',
 }
 
-const DIST: [[u64; 6]; 6] = {
-    let mut lut = [[0; 6]; 6];
-    let mut from = 0;
-    while from < 6 {
-        let mut to = 0;
-        while to < 6 {
-            lut[from][to] = if to > from { to - from } else { 6 - from + to } as u64;
-            to += 1;
-        }
-        from += 1;
-    }
-    lut
-};
-
 impl Color {
+    fn index(self) -> u64 {
+        match self {
+            Self::Red => 0,
+            Self::Orange => 1,
+            Self::Yellow => 2,
+            Self::Green => 3,
+            Self::Blue => 4,
+            Self::Violet => 5,
+        }
+    }
+
     fn dist_to_next(self, next: Color) -> u64 {
-        DIST[self as usize][next as usize]
+        let (from, to) = (self.index(), next.index());
+        if to > from { to - from } else { 6 - from + to }
     }
 }
 
@@ -48,31 +44,31 @@ impl TryFrom<u8> for Color {
     }
 }
 
-fn parse(input: &str) -> Result<Vec<Color>, &'static str> {
-    Ok(input.trim().bytes().map(|b| Color::try_from(b).unwrap()).collect())
+fn parse(input: &str) -> Result<&[Color], &'static str> {
+    let bytes = input.trim().as_bytes();
+    bytemuck::checked::try_cast_slice(bytes).map_err(|_| "invalid character")
 }
 
 pub fn part_one(input: &[Color]) -> Option<u64> {
-    std::iter::once(Color::Red)
-        .chain(input.iter().copied())
-        .tuple_windows()
-        .map(|(x, y)| x.dist_to_next(y))
-        .sum1()
+    let last = input.last()?;
+    let wraps = (input[0] == Color::Red) as usize
+        + input
+            .windows(2)
+            .filter(|w| w[1].index() <= w[0].index())
+            .count();
+    Some(last.index() + 6 * wraps as u64)
 }
 
 pub fn part_two(input: &[Color]) -> Option<u64> {
     use Color::*;
-    let bytes = unsafe { std::slice::from_raw_parts(input.as_ptr().cast::<u8>(), input.len()) };
-    let count = |c: Color| bytecount::count(bytes, c as u8) as u64;
-
-    let (_, dist) = [Red, Violet, Blue, Green, Yellow, Orange]
+    /* really annoying cast but is needed for rustc to emit as memchr() that looks at one word
+     * at a time instead of one byte at a time
+     */
+    let bytes: &[u8] = bytemuck::cast_slice(input);
+    let v_min = [Orange, Yellow, Green, Blue, Violet, Red]
         .into_iter()
-        .map(|c: Color| (c, count(c)))
-        .filter(|&(_, n)| n > 0)
-        .fold((Red, 0), |(at, dist), (c, n)| {
-            (c, dist + at.dist_to_next(c) + (n - 1) * c.dist_to_next(c))
-        });
-    Some(dist)
+        .find(|&c| bytes.contains(&(c as u8)))?;
+    Some(6 * (input.len() as u64 - 1) + Red.dist_to_next(v_min))
 }
 
 #[cfg(test)]

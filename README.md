@@ -60,7 +60,7 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
 | [Day 1](./src/solutions/2026/01.rs) | `21.7µs` | `1.6µs` | `1.6µs` |
-| [Day 2](./src/solutions/2026/02.rs) | `785.0ns` | `718.0ns` | `77.0ns` |
+| [Day 2](./src/solutions/2026/02.rs) | `507.0ns` | `506.0ns` | `4.0ns` |
 
 </details>
 
