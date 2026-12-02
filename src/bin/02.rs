@@ -20,23 +20,28 @@ impl Color {
     }
 }
 
-impl TryFrom<char> for Color {
+impl TryFrom<u8> for Color {
     type Error = &'static str;
-    fn try_from(value: char) -> Result<Self, Self::Error> {
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
         Ok(match value {
-            'r' => Self::Red,
-            'o' => Self::Orange,
-            'y' => Self::Yellow,
-            'g' => Self::Green,
-            'b' => Self::Blue,
-            'v' => Self::Violet,
+            b'r' => Self::Red,
+            b'o' => Self::Orange,
+            b'y' => Self::Yellow,
+            b'g' => Self::Green,
+            b'b' => Self::Blue,
+            b'v' => Self::Violet,
             _ => Err("invalid character")?,
         })
     }
 }
 
 fn parse(input: &str) -> Result<Vec<Color>, &'static str> {
-    input.trim().chars().map(Color::try_from).collect()
+    let input = input.trim();
+    let mut colors = Vec::with_capacity(input.len());
+    for b in input.bytes() {
+        colors.push(Color::try_from(b)?);
+    }
+    Ok(colors)
 }
 
 pub fn part_one(input: &[Color]) -> Option<u64> {
@@ -49,11 +54,12 @@ pub fn part_one(input: &[Color]) -> Option<u64> {
 
 pub fn part_two(input: &[Color]) -> Option<u64> {
     use Color::*;
-    let count = |c| input.iter().filter(|&&x| x == c).count() as u64;
+    let bytes = unsafe { std::slice::from_raw_parts(input.as_ptr().cast::<u8>(), input.len()) };
+    let count = |c: Color| bytecount::count(bytes, c as u8) as u64;
 
     let (_, dist) = [Red, Violet, Blue, Green, Yellow, Orange]
         .into_iter()
-        .map(|c| (c, count(c)))
+        .map(|c: Color| (c, count(c)))
         .filter(|&(_, n)| n > 0)
         .fold((Red, 0), |(at, dist), (c, n)| {
             (c, dist + at.dist_to_next(c) + (n - 1) * c.dist_to_next(c))
