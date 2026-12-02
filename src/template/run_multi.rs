@@ -126,6 +126,7 @@ pub mod child_commands {
     pub fn parse_exec_time(output: &[String], day: Day) -> super::Timing {
         let mut timings = super::Timing {
             day,
+            parse: None,
             part_1: None,
             part_2: None,
             total_nanos: 0_f64,
@@ -147,7 +148,9 @@ pub mod child_commands {
                 Some((part, timing_str, nanos))
             })
             .for_each(|(part, timing_str, nanos)| {
-                if part.contains("Part 1") {
+                if part.contains("Parse") {
+                    timings.parse = Some(timing_str.into());
+                } else if part.contains("Part 1") {
                     timings.part_1 = Some(timing_str.into());
                 } else if part.contains("Part 2") {
                     timings.part_2 = Some(timing_str.into());
@@ -208,13 +211,15 @@ pub mod child_commands {
         fn parses_execution_times() {
             let res = parse_exec_time(
                 &[
+                    "Parser: (74.13µs @ 1000 samples)".into(),
                     "Part 1: 0 (74.13ns @ 100000 samples)".into(),
                     "Part 2: 10 (74.13ms @ 99999 samples)".into(),
                     "".into(),
                 ],
                 day!(1),
             );
-            assert_approx_eq!(res.total_nanos, 74130074.13_f64);
+            assert_approx_eq!(res.total_nanos, 74204204.13_f64);
+            assert_eq!(res.parse.unwrap(), "74.13µs");
             assert_eq!(res.part_1.unwrap(), "74.13ns");
             assert_eq!(res.part_2.unwrap(), "74.13ms");
         }
@@ -238,6 +243,7 @@ pub mod child_commands {
         fn parses_missing_parts() {
             let res = parse_exec_time(
                 &[
+                    "Parser: ✖        ".into(),
                     "Part 1: ✖        ".into(),
                     "Part 2: ✖        ".into(),
                     "".into(),
@@ -245,6 +251,7 @@ pub mod child_commands {
                 day!(1),
             );
             assert_approx_eq!(res.total_nanos, 0_f64);
+            assert!(res.parse.is_none());
             assert!(res.part_1.is_none());
             assert!(res.part_2.is_none());
         }
