@@ -2,8 +2,8 @@ use std::process::{Command, Stdio};
 
 use crate::template::Day;
 
-pub fn handle(day: Day, release: bool, dhat: bool, submit_part: Option<u8>) {
-    let mut cmd_args = vec!["run".to_string(), "--bin".to_string(), day.to_string()];
+pub fn handle(year: u16, day: Day, release: bool, dhat: bool, submit_part: Option<u8>) {
+    let mut cmd_args = vec!["run".to_string(), "--bin".to_string(), "aoc".to_string()];
 
     if dhat {
         cmd_args.extend([
@@ -16,7 +16,7 @@ pub fn handle(day: Day, release: bool, dhat: bool, submit_part: Option<u8>) {
         cmd_args.push("--release".to_string());
     }
 
-    cmd_args.push("--".to_string());
+    cmd_args.extend(["--".to_string(), year.to_string(), day.to_string()]);
 
     if let Some(submit_part) = submit_part {
         cmd_args.push("--submit".to_string());

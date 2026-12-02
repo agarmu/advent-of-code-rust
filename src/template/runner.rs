@@ -9,7 +9,13 @@ use std::{cmp, process};
 use crate::template::ANSI_BOLD;
 use crate::template::{ANSI_ITALIC, ANSI_RESET, Day, aoc_cli};
 
-pub fn run_part<I: Copy, T: Display>(func: fn(I) -> Option<T>, input: I, day: Day, part: u8) {
+pub fn run_part<I: Copy, T: Display>(
+    func: fn(I) -> Option<T>,
+    input: I,
+    year: u16,
+    day: Day,
+    part: u8,
+) {
     let part_str = format!("Part {part}");
 
     let (result, duration, samples) = run_timed(func, input, |result| {
@@ -20,7 +26,7 @@ pub fn run_part<I: Copy, T: Display>(func: fn(I) -> Option<T>, input: I, day: Da
     print_result(&result, &part_str, &format_duration(&duration, samples));
 
     if let Some(result) = result {
-        submit_result(result, day, part);
+        submit_result(result, year, day, part);
     }
 }
 
@@ -194,6 +200,7 @@ fn print_result<T: Display>(result: &Option<T>, part: &str, duration_str: &str) 
 ///  2. aoc-cli is installed.
 fn submit_result<T: Display>(
     result: T,
+    year: u16,
     day: Day,
     part: u8,
 ) -> Option<Result<Output, aoc_cli::AocCommandError>> {
@@ -219,5 +226,5 @@ fn submit_result<T: Display>(
     }
 
     println!("Submitting result via aoc-cli...");
-    Some(aoc_cli::submit(day, part, &result.to_string()))
+    Some(aoc_cli::submit(year, day, part, &result.to_string()))
 }

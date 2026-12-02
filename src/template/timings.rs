@@ -8,6 +8,7 @@ static TIMINGS_FILE_PATH: &str = "./data/timings.json";
 /// Represents benchmark times for a single day.
 #[derive(Clone, Debug)]
 pub struct Timing {
+    pub year: u16,
     pub day: Day,
     pub parse: Option<String>,
     pub part_1: Option<String>,
@@ -47,12 +48,15 @@ impl Timings {
         }
 
         for timing in &self.data {
-            if !data.iter().any(|t| t.day == timing.day) {
+            if !data
+                .iter()
+                .any(|t| t.year == timing.year && t.day == timing.day)
+            {
                 data.push(timing.clone());
             }
         }
 
-        data.sort_unstable_by_key(|a| a.day);
+        data.sort_unstable_by_key(|a| (a.year, a.day));
         Timings { data }
     }
 
@@ -61,9 +65,12 @@ impl Timings {
         self.data.iter().map(|x| x.total_nanos).sum::<f64>() / 1_000_000_f64
     }
 
-    pub fn is_day_complete(&self, day: Day) -> bool {
+    pub fn is_day_complete(&self, year: u16, day: Day) -> bool {
         self.data.iter().any(|t| {
-            t.day == day && t.part_1.is_some() && (t.part_2.is_some() || !day.has_part_two())
+            t.year == year
+                && t.day == day
+                && t.part_1.is_some()
+                && (t.part_2.is_some() || !day.has_part_two(year))
         })
     }
 }
@@ -112,6 +119,7 @@ impl From<&Timing> for JsonValue {
     fn from(value: &Timing) -> Self {
         let mut map: HashMap<String, JsonValue> = HashMap::new();
 
+        map.insert("year".into(), JsonValue::Number(f64::from(value.year)));
         map.insert("day".into(), JsonValue::String(value.day.to_string()));
         map.insert("total_nanos".into(), JsonValue::Number(value.total_nanos));
 
@@ -149,6 +157,13 @@ impl TryFrom<&JsonValue> for Timing {
             .get::<HashMap<String, JsonValue>>()
             .ok_or("Expected timing to be a JSON object.")?;
 
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let year = json
+            .get("year")
+            .and_then(|v| v.get::<f64>())
+            .map(|&y| y as u16)
+            .ok_or("Expected timing.year to be a number.")?;
+
         let day = json
             .get("day")
             .and_then(|v| v.get::<String>())
@@ -173,6 +188,7 @@ impl TryFrom<&JsonValue> for Timing {
             .ok_or("Expected timing.total_nanos to be a number.")?;
 
         Ok(Timing {
+            year,
             day,
             parse: parse.cloned(),
             part_1: part_1.cloned(),
@@ -194,6 +210,7 @@ mod tests {
         Timings {
             data: vec![
                 Timing {
+                    year: 2026,
                     day: day!(1),
                     parse: None,
                     part_1: Some("10ms".into()),
@@ -201,6 +218,7 @@ mod tests {
                     total_nanos: 3e+10,
                 },
                 Timing {
+                    year: 2026,
                     day: day!(2),
                     parse: None,
                     part_1: Some("30ms".into()),
@@ -208,6 +226,7 @@ mod tests {
                     total_nanos: 7e+10,
                 },
                 Timing {
+                    year: 2026,
                     day: day!(4),
                     parse: None,
                     part_1: Some("40ms".into()),
@@ -223,7 +242,7 @@ mod tests {
 
         #[test]
         fn handles_json_timings() {
-            let json = r#"{ "data": [{ "day": "01", "part_1": "1ms", "part_2": null, "total_nanos": 1000000000 }] }"#.to_string();
+            let json = r#"{ "data": [{ "year": 2026, "day": "01", "part_1": "1ms", "part_2": null, "total_nanos": 1000000000 }] }"#.to_string();
             let timings = Timings::try_from(json).unwrap();
             assert_eq!(timings.data.len(), 1);
             let timing = timings.data.first().unwrap();
@@ -282,7 +301,7 @@ mod tests {
         use crate::{
             day,
             template::{
-                day::Day,
+                day::last_day,
                 timings::{Timing, Timings},
             },
         };
@@ -291,6 +310,7 @@ mod tests {
         fn handles_completed_days() {
             let timings = Timings {
                 data: vec![Timing {
+                    year: 2026,
                     day: day!(1),
                     parse: None,
                     part_1: Some("1ms".into()),
@@ -299,13 +319,14 @@ mod tests {
                 }],
             };
 
-            assert!(timings.is_day_complete(day!(1)));
+            assert!(timings.is_day_complete(2026, day!(1)));
         }
 
         #[test]
         fn handles_partial_days() {
             let timings = Timings {
                 data: vec![Timing {
+                    year: 2026,
                     day: day!(1),
                     parse: None,
                     part_1: Some("1ms".into()),
@@ -314,14 +335,15 @@ mod tests {
                 }],
             };
 
-            assert!(!timings.is_day_complete(day!(1)));
+            assert!(!timings.is_day_complete(2026, day!(1)));
         }
 
         #[test]
         fn handles_last_day_without_part_two() {
             let timings = Timings {
                 data: vec![Timing {
-                    day: Day::LAST,
+                    year: 2026,
+                    day: last_day(2026),
                     parse: None,
                     part_1: Some("1ms".into()),
                     part_2: None,
@@ -329,13 +351,14 @@ mod tests {
                 }],
             };
 
-            assert!(timings.is_day_complete(Day::LAST));
+            assert!(timings.is_day_complete(2026, last_day(2026)));
         }
 
         #[test]
         fn handles_uncompleted_days() {
             let timings = Timings {
                 data: vec![Timing {
+                    year: 2026,
                     day: day!(1),
                     parse: None,
                     part_1: None,
@@ -344,7 +367,7 @@ mod tests {
                 }],
             };
 
-            assert!(!timings.is_day_complete(day!(1)));
+            assert!(!timings.is_day_complete(2026, day!(1)));
         }
     }
 
@@ -361,6 +384,7 @@ mod tests {
             let timings = get_mock_timings();
             let other = Timings {
                 data: vec![Timing {
+                    year: 2026,
                     day: day!(3),
                     parse: None,
                     part_1: None,
@@ -382,6 +406,7 @@ mod tests {
 
             let other = Timings {
                 data: vec![Timing {
+                    year: 2026,
                     day: day!(2),
                     parse: None,
                     part_1: None,

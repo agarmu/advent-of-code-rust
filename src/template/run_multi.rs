@@ -1,38 +1,37 @@
-use std::{collections::HashSet, io};
+use std::io;
 
 use crate::template::{ANSI_BOLD, ANSI_ITALIC, ANSI_RESET, Day};
 
-use super::{
-    all_days,
-    timings::{Timing, Timings},
-};
+use super::timings::{Timing, Timings};
 
-pub fn run_multi(days_to_run: &HashSet<Day>, is_release: bool, is_timed: bool) -> Option<Timings> {
+pub fn run_multi(
+    year: u16,
+    days_to_run: &[Day],
+    is_release: bool,
+    is_timed: bool,
+) -> Option<Timings> {
     let mut timings: Vec<Timing> = Vec::with_capacity(days_to_run.len());
 
     let mut need_space = false;
 
-    // NOTE: use non-duplicate, sorted day values.
-    all_days()
-        .filter(|day| days_to_run.contains(day))
-        .for_each(|day| {
-            if need_space {
-                println!();
-            }
-            need_space = true;
+    for &day in days_to_run {
+        if need_space {
+            println!();
+        }
+        need_space = true;
 
-            println!("{ANSI_BOLD}Day {day}{ANSI_RESET}");
-            println!("------");
+        println!("{ANSI_BOLD}{year} Day {day}{ANSI_RESET}");
+        println!("------------");
 
-            let output = child_commands::run_solution(day, is_timed, is_release).unwrap();
+        let output = child_commands::run_solution(year, day, is_timed, is_release).unwrap();
 
-            if output.is_empty() {
-                println!("Not solved.");
-            } else {
-                let val = child_commands::parse_exec_time(&output, day);
-                timings.push(val);
-            }
-        });
+        if output.is_empty() {
+            println!("Not solved.");
+        } else {
+            let val = child_commands::parse_exec_time(&output, year, day);
+            timings.push(val);
+        }
+    }
 
     if is_timed {
         let timings = Timings { data: timings };
@@ -63,7 +62,7 @@ impl From<std::io::Error> for Error {
 /// This module encapsulates interaction with these binaries, both invoking them as well as parsing the timing output.
 pub mod child_commands {
     use super::Error;
-    use crate::template::{Day, get_path_for_bin};
+    use crate::template::{Day, get_path_for_solution};
     use std::{
         io::{BufRead, BufReader},
         path::Path,
@@ -71,23 +70,30 @@ pub mod child_commands {
         thread,
     };
 
-    /// Run the solution bin for a given day
-    pub fn run_solution(day: Day, is_timed: bool, is_release: bool) -> Result<Vec<String>, Error> {
+    /// Run the solution of a given year and day
+    pub fn run_solution(
+        year: u16,
+        day: Day,
+        is_timed: bool,
+        is_release: bool,
+    ) -> Result<Vec<String>, Error> {
         // skip command invocation for days that have not been scaffolded yet.
-        if !Path::new(&get_path_for_bin(day)).exists() {
+        if !Path::new(&get_path_for_solution(year, day)).exists() {
             return Ok(vec![]);
         }
 
+        let year_str = year.to_string();
         let day_padded = day.to_string();
-        let mut args = vec!["run", "--quiet", "--bin", &day_padded];
+        let mut args = vec!["run", "--quiet", "--bin", "aoc"];
 
         if is_release {
             args.push("--release");
         }
 
+        args.extend(["--", &year_str, &day_padded]);
+
         if is_timed {
             // mirror `--time` flag to child invocations.
-            args.push("--");
             args.push("--time");
         }
 
@@ -123,8 +129,9 @@ pub mod child_commands {
         Ok(output)
     }
 
-    pub fn parse_exec_time(output: &[String], day: Day) -> super::Timing {
+    pub fn parse_exec_time(output: &[String], year: u16, day: Day) -> super::Timing {
         let mut timings = super::Timing {
+            year,
             day,
             parse: None,
             part_1: None,
@@ -216,6 +223,7 @@ pub mod child_commands {
                     "Part 2: 10 (74.13ms @ 99999 samples)".into(),
                     "".into(),
                 ],
+                2026,
                 day!(1),
             );
             assert_approx_eq!(res.total_nanos, 74204204.13_f64);
@@ -232,6 +240,7 @@ pub mod child_commands {
                     "Part 2: 10s (100ms @ 1 samples)".into(),
                     "".into(),
                 ],
+                2026,
                 day!(1),
             );
             assert_approx_eq!(res.total_nanos, 2100000000_f64);
@@ -248,6 +257,7 @@ pub mod child_commands {
                     "Part 2: ✖        ".into(),
                     "".into(),
                 ],
+                2026,
                 day!(1),
             );
             assert_approx_eq!(res.total_nanos, 0_f64);

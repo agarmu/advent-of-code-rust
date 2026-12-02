@@ -1,4 +1,4 @@
-advent_of_code::solution!(1);
+advent_of_code::solution!(2026, 1);
 
 use std::num::ParseIntError;
 

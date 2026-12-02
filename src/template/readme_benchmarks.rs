@@ -2,7 +2,7 @@
 /// The approach taken is similar to how `aoc-readme-stars` handles this.
 use std::{fs, io};
 
-use crate::template::get_path_for_bin;
+use crate::template::get_path_for_solution;
 use crate::template::timings::Timings;
 
 static MARKER: &str = "<!--- benchmarking table --->";
@@ -50,28 +50,38 @@ fn locate_table(readme: &str) -> Result<TablePosition, Error> {
 fn construct_table(prefix: &str, timings: Timings, total_millis: f64) -> String {
     let header = format!("{prefix} Benchmarks");
 
-    let mut lines: Vec<String> = vec![
-        MARKER.into(),
-        header,
-        String::new(),
-        "| Day | Parse | Part 1 | Part 2 |".into(),
-        "| :---: | :---: | :---: | :---:  |".into(),
-    ];
+    let mut lines: Vec<String> = vec![MARKER.into(), header];
 
-    for timing in timings.data {
-        let path = get_path_for_bin(timing.day);
-        lines.push(format!(
-            "| [Day {}]({}) | `{}` | `{}` | `{}` |",
-            timing.day.as_u8(),
-            path,
-            timing.parse.unwrap_or_else(|| "-".into()),
-            timing.part_1.unwrap_or_else(|| "-".into()),
-            timing.part_2.unwrap_or_else(|| "-".into())
-        ));
+    let mut data = timings.data;
+    data.sort_unstable_by_key(|t| (t.year, t.day));
+
+    for chunk in data.chunk_by(|a, b| a.year == b.year) {
+        let year = chunk[0].year;
+        let year_millis = chunk.iter().map(|t| t.total_nanos).sum::<f64>() / 1_000_000_f64;
+
+        lines.push(String::new());
+        lines.push(format!("{prefix}# {year}"));
+        lines.push(String::new());
+        lines.push("| Day | Parse | Part 1 | Part 2 |".into());
+        lines.push("| :---: | :---: | :---: | :---:  |".into());
+
+        for timing in chunk {
+            lines.push(format!(
+                "| [Day {}]({}) | `{}` | `{}` | `{}` |",
+                timing.day.as_u8(),
+                get_path_for_solution(year, timing.day),
+                timing.parse.as_deref().unwrap_or("-"),
+                timing.part_1.as_deref().unwrap_or("-"),
+                timing.part_2.as_deref().unwrap_or("-")
+            ));
+        }
+
+        lines.push(String::new());
+        lines.push(format!("**{year} total: {year_millis:.2}ms**"));
     }
 
     lines.push(String::new());
-    lines.push(format!("**Total: {total_millis:.2}ms**"));
+    lines.push(format!("**Overall total: {total_millis:.2}ms**"));
     lines.push(MARKER.into());
 
     lines.join("\n")
@@ -102,6 +112,7 @@ mod tests {
         Timings {
             data: vec![
                 Timing {
+                    year: 2026,
                     day: day!(1),
                     parse: None,
                     part_1: Some("10ms".into()),
@@ -109,6 +120,7 @@ mod tests {
                     total_nanos: 3e+10,
                 },
                 Timing {
+                    year: 2026,
                     day: day!(2),
                     parse: None,
                     part_1: Some("30ms".into()),
@@ -116,6 +128,7 @@ mod tests {
                     total_nanos: 7e+10,
                 },
                 Timing {
+                    year: 2025,
                     day: day!(4),
                     parse: None,
                     part_1: Some("40ms".into()),
@@ -166,13 +179,24 @@ mod tests {
             "<!--- benchmarking table --->",
             "## Benchmarks",
             "",
+            "### 2025",
+            "",
             "| Day | Parse | Part 1 | Part 2 |",
             "| :---: | :---: | :---: | :---:  |",
-            "| [Day 1](./src/bin/01.rs) | `-` | `10ms` | `20ms` |",
-            "| [Day 2](./src/bin/02.rs) | `-` | `30ms` | `40ms` |",
-            "| [Day 4](./src/bin/04.rs) | `-` | `40ms` | `50ms` |",
+            "| [Day 4](./src/solutions/2025/04.rs) | `-` | `40ms` | `50ms` |",
             "",
-            "**Total: 190.00ms**",
+            "**2025 total: 90000.00ms**",
+            "",
+            "### 2026",
+            "",
+            "| Day | Parse | Part 1 | Part 2 |",
+            "| :---: | :---: | :---: | :---:  |",
+            "| [Day 1](./src/solutions/2026/01.rs) | `-` | `10ms` | `20ms` |",
+            "| [Day 2](./src/solutions/2026/02.rs) | `-` | `30ms` | `40ms` |",
+            "",
+            "**2026 total: 100000.00ms**",
+            "",
+            "**Overall total: 190.00ms**",
             "<!--- benchmarking table --->",
             "baz",
         ]

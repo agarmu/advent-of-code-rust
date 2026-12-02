@@ -15,11 +15,23 @@ pub const ANSI_ITALIC: &str = "\x1b[3m";
 pub const ANSI_BOLD: &str = "\x1b[1m";
 pub const ANSI_RESET: &str = "\x1b[0m";
 
+pub fn create_parent_dir(path: &str) -> std::io::Result<()> {
+    match std::path::Path::new(path).parent() {
+        Some(parent) => fs::create_dir_all(parent),
+        None => Ok(()),
+    }
+}
+
+#[must_use]
+pub fn get_data_path(year: u16, folder: &str, day: Day, suffix: &str) -> String {
+    format!("data/{year}/{folder}/{day}{suffix}")
+}
+
 /// Helper function that reads a text file to a string.
 #[must_use]
-pub fn read_file(folder: &str, day: Day) -> String {
+pub fn read_file(folder: &str, year: u16, day: Day) -> String {
     let cwd = env::current_dir().unwrap();
-    let filepath = cwd.join("data").join(folder).join(format!("{day}.txt"));
+    let filepath = cwd.join(get_data_path(year, folder, day, ".txt"));
     let f = fs::read_to_string(filepath);
     f.expect("could not open input file")
 }
@@ -30,7 +42,7 @@ macro_rules! example {
     ($part:ident) => {
         $part(
             &$crate::template::runner::ParseResult::into_parsed(parse(
-                &$crate::template::read_file("examples", DAY),
+                &$crate::template::read_file("examples", YEAR, DAY),
             ))
             .unwrap(),
         )
@@ -39,52 +51,46 @@ macro_rules! example {
 
 /// Helper function that reads a text file to string, appending a part suffix. E.g. like `01-2.txt`.
 #[must_use]
-pub fn read_file_part(folder: &str, day: Day, part: u8) -> String {
+pub fn read_file_part(folder: &str, year: u16, day: Day, part: u8) -> String {
     let cwd = env::current_dir().unwrap();
-    let filepath = cwd
-        .join("data")
-        .join(folder)
-        .join(format!("{day}-{part}.txt"));
+    let filepath = cwd.join(get_data_path(year, folder, day, &format!("-{part}.txt")));
     let f = fs::read_to_string(filepath);
     f.expect("could not open input file")
 }
 
-/// Returns the path of the solution binary for a given day.
+/// Returns the path of the solution module for a given year and day.
 #[must_use]
-pub fn get_path_for_bin(day: Day) -> String {
-    format!("./src/bin/{day}.rs")
+pub fn get_path_for_solution(year: u16, day: Day) -> String {
+    format!("./src/solutions/{year}/{day}.rs")
 }
 
-/// Creates the constant `DAY` and sets up the input and runner for each part.
+/// Creates the constants `YEAR` and `DAY` and the `run` function that sets up the input and runner for each part.
 ///
-/// The optional, second parameter (1 or 2) allows you to only run a single part of the solution.
+/// The optional, third parameter (1 or 2) allows you to only run a single part of the solution.
 #[macro_export]
 macro_rules! solution {
-    ($day:expr) => {
-        $crate::solution!(@impl $day, [part_one, 1] [part_two, 2]);
+    ($year:expr, $day:expr) => {
+        $crate::solution!(@impl $year, $day, [part_one, 1] [part_two, 2]);
     };
-    ($day:expr, 1) => {
-        $crate::solution!(@impl $day, [part_one, 1]);
+    ($year:expr, $day:expr, 1) => {
+        $crate::solution!(@impl $year, $day, [part_one, 1]);
     };
-    ($day:expr, 2) => {
-        $crate::solution!(@impl $day, [part_two, 2]);
+    ($year:expr, $day:expr, 2) => {
+        $crate::solution!(@impl $year, $day, [part_two, 2]);
     };
 
-    (@impl $day:expr, $( [$func:expr, $part:expr] )*) => {
+    (@impl $year:expr, $day:expr, $( [$func:expr, $part:expr] )*) => {
+        pub const YEAR: u16 = $year;
         /// The current day.
-        const DAY: $crate::template::Day = $crate::day!($day);
+        pub const DAY: $crate::template::Day = $crate::day!($day);
 
-        #[cfg(feature = "dhat-heap")]
-        #[global_allocator]
-        static ALLOC: dhat::Alloc = dhat::Alloc;
-
-        fn main() {
+        pub fn run() {
             use $crate::template::runner::*;
-            let input = $crate::template::read_file("inputs", DAY);
+            let input = $crate::template::read_file("inputs", YEAR, DAY);
             let Some(parsed) = run_parse(parse, input.as_str()) else {
                 return;
             };
-            $( run_part($func, &parsed, DAY, $part); )*
+            $( run_part($func, &parsed, YEAR, DAY, $part); )*
         }
     };
 }

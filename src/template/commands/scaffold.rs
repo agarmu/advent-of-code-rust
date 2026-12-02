@@ -4,7 +4,7 @@ use std::{
     process,
 };
 
-use crate::template::Day;
+use crate::template::{Day, create_parent_dir, get_data_path, get_path_for_solution};
 
 const MODULE_TEMPLATE: &str =
     include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/template.txt"));
@@ -15,6 +15,7 @@ const LAST_DAY_MODULE_TEMPLATE: &str = include_str!(concat!(
 ));
 
 fn safe_create_file(path: &str, overwrite: bool) -> Result<File, std::io::Error> {
+    create_parent_dir(path)?;
     let mut file = OpenOptions::new();
     if overwrite {
         file.create(true);
@@ -25,6 +26,7 @@ fn safe_create_file(path: &str, overwrite: bool) -> Result<File, std::io::Error>
 }
 
 fn create_file(path: &str) -> Result<File, std::io::Error> {
+    create_parent_dir(path)?;
     OpenOptions::new()
         .write(true)
         .create(true)
@@ -32,10 +34,10 @@ fn create_file(path: &str) -> Result<File, std::io::Error> {
         .open(path)
 }
 
-pub fn handle(day: Day, overwrite: bool) {
-    let input_path = format!("data/inputs/{day}.txt");
-    let example_path = format!("data/examples/{day}.txt");
-    let module_path = format!("src/bin/{day}.rs");
+pub fn handle(year: u16, day: Day, overwrite: bool) {
+    let input_path = get_data_path(year, "inputs", day, ".txt");
+    let example_path = get_data_path(year, "examples", day, ".txt");
+    let module_path = get_path_for_solution(year, day);
 
     let mut file = match safe_create_file(&module_path, overwrite) {
         Ok(file) => file,
@@ -45,7 +47,7 @@ pub fn handle(day: Day, overwrite: bool) {
         }
     };
 
-    let template = if day.has_part_two() {
+    let template = if day.has_part_two(year) {
         MODULE_TEMPLATE
     } else {
         LAST_DAY_MODULE_TEMPLATE
@@ -53,6 +55,7 @@ pub fn handle(day: Day, overwrite: bool) {
 
     match file.write_all(
         template
+            .replace("%YEAR%", &year.to_string())
             .replace("%DAY_NUMBER%", &day.as_u8().to_string())
             .as_bytes(),
     ) {
@@ -86,5 +89,5 @@ pub fn handle(day: Day, overwrite: bool) {
     }
 
     println!("---");
-    println!("🎄 Type `cargo solve {day}` to run your solution.");
+    println!("🎄 Type `cargo solve {day} --year {year}` to run your solution.");
 }

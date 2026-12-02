@@ -1,27 +1,21 @@
-use std::collections::HashSet;
-
 use crate::template::run_multi::run_multi;
 use crate::template::timings::Timings;
 use crate::template::{Day, all_days, readme_benchmarks};
 
-pub fn handle(day: Option<Day>, run_all: bool, store: bool) {
+pub fn handle(year: u16, day: Option<Day>, run_all: bool, store: bool) {
     let stored_timings = Timings::read_from_file();
 
-    let days_to_run = day.map_or_else(
+    let days_to_run: Vec<Day> = day.map_or_else(
         || {
-            if run_all {
-                all_days().collect()
-            } else {
+            all_days(year)
                 // when the `--all` flag is not set, filter out days that are fully benched.
-                all_days()
-                    .filter(|day| !stored_timings.is_day_complete(*day))
-                    .collect()
-            }
+                .filter(|day| run_all || !stored_timings.is_day_complete(year, *day))
+                .collect()
         },
-        |day| HashSet::from([day]),
+        |day| vec![day],
     );
 
-    let timings = run_multi(&days_to_run, true, true).unwrap();
+    let timings = run_multi(year, &days_to_run, true, true).unwrap();
 
     if store {
         let merged_timings = stored_timings.merge(&timings);
