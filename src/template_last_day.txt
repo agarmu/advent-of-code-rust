@@ -1,16 +1,21 @@
 advent_of_code::solution!(%DAY_NUMBER%, 1);
 
-pub fn part_one(input: &str) -> Option<u64> {
+fn parse(input: &str) -> Option<&str> {
+    Some(input)
+}
+
+pub fn part_one(input: &&str) -> Option<u64> {
     None
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use advent_of_code::example;
 
     #[test]
     fn test_part_one() {
-        let result = part_one(&advent_of_code::template::read_file("examples", DAY));
+        let result = example!(part_one);
         assert_eq!(result, None);
     }
 }

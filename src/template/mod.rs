@@ -24,6 +24,19 @@ pub fn read_file(folder: &str, day: Day) -> String {
     f.expect("could not open input file")
 }
 
+/// Runs a part on the parsed example input, e.g. `example!(part_one)`.
+#[macro_export]
+macro_rules! example {
+    ($part:ident) => {
+        $part(
+            &$crate::template::runner::ParseResult::into_parsed(parse(
+                &$crate::template::read_file("examples", DAY),
+            ))
+            .unwrap(),
+        )
+    };
+}
+
 /// Helper function that reads a text file to string, appending a part suffix. E.g. like `01-2.txt`.
 #[must_use]
 pub fn read_file_part(folder: &str, day: Day, part: u8) -> String {
@@ -68,7 +81,10 @@ macro_rules! solution {
         fn main() {
             use $crate::template::runner::*;
             let input = $crate::template::read_file("inputs", DAY);
-            $( run_part($func, &input, DAY, $part); )*
+            let Some(parsed) = run_parse(parse, input.as_str()) else {
+                return;
+            };
+            $( run_part($func, &parsed, DAY, $part); )*
         }
     };
 }

@@ -1,5 +1,5 @@
 /// Encapsulates code that interacts with solution functions.
-use std::fmt::Display;
+use std::fmt::{Debug, Display};
 use std::hint::black_box;
 use std::io::{Write, stdout};
 use std::process::Output;
@@ -19,6 +19,42 @@ pub fn run_part<I: Copy, T: Display>(func: fn(I) -> Option<T>, input: I, day: Da
 
     if let Some(result) = result {
         submit_result(result, day, part);
+    }
+}
+
+/// The return type of a `parse` function: either `Option<T>` or `Result<T, E>`.
+pub trait ParseResult {
+    type Output;
+    fn into_parsed(self) -> Result<Self::Output, String>;
+}
+
+impl<T> ParseResult for Option<T> {
+    type Output = T;
+    fn into_parsed(self) -> Result<T, String> {
+        self.ok_or_else(String::new)
+    }
+}
+
+impl<T, E: Debug> ParseResult for Result<T, E> {
+    type Output = T;
+    fn into_parsed(self) -> Result<T, String> {
+        self.map_err(|e| format!("{e:?}"))
+    }
+}
+
+pub fn run_parse<I: Copy, P: ParseResult>(func: fn(I) -> P, input: I) -> Option<P::Output> {
+    let (result, duration, samples) = run_timed(func, input, |_| print!("Parser: "));
+
+    print!("\r");
+    match result.into_parsed() {
+        Ok(parsed) => {
+            println!("Parser:{}", format_duration(&duration, samples));
+            Some(parsed)
+        }
+        Err(e) => {
+            println!("Parser: ✖ {e}             ");
+            None
+        }
     }
 }
 
