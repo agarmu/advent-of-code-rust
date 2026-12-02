@@ -8,11 +8,12 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 <!--- benchmarking table --->
 ## Benchmarks
 
-### 2023
+<details>
+<summary>2023 (Total: 101.80ms)</summary>
 
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
-| [Day 1](./src/solutions/2023/01.rs) | `13.6µs` | `6.7µs` | `27.2µs` |
+| [Day 1](./src/solutions/2023/01.rs) | `13.3µs` | `6.8µs` | `27.1µs` |
 | [Day 2](./src/solutions/2023/02.rs) | `30.8µs` | `48.0ns` | `39.0ns` |
 | [Day 3](./src/solutions/2023/03.rs) | `33.6µs` | `19.3µs` | `18.4µs` |
 | [Day 4](./src/solutions/2023/04.rs) | `46.2µs` | `39.0ns` | `690.0ns` |
@@ -26,16 +27,17 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 | [Day 14](./src/solutions/2023/14.rs) | `3.3µs` | `23.5µs` | `17.9ms` |
 | [Day 15](./src/solutions/2023/15.rs) | `59.5µs` | `18.2µs` | `144.6µs` |
 
-**2023 total: 101.80ms**
+</details>
 
-### 2026
+<details>
+<summary>2026 (Total: 0.03ms)</summary>
 
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
 | [Day 1](./src/solutions/2026/01.rs) | `21.7µs` | `1.6µs` | `1.6µs` |
 | [Day 2](./src/solutions/2026/02.rs) | `785.0ns` | `718.0ns` | `77.0ns` |
 
-**2026 total: 0.03ms**
+</details>
 
 **Overall total: 101.82ms**
 <!--- benchmarking table --->

@@ -60,7 +60,10 @@ fn construct_table(prefix: &str, timings: Timings, total_millis: f64) -> String 
         let year_millis = chunk.iter().map(|t| t.total_nanos).sum::<f64>() / 1_000_000_f64;
 
         lines.push(String::new());
-        lines.push(format!("{prefix}# {year}"));
+        lines.push("<details>".into());
+        lines.push(format!(
+            "<summary>{year} (Total: {year_millis:.2}ms)</summary>"
+        ));
         lines.push(String::new());
         lines.push("| Day | Parse | Part 1 | Part 2 |".into());
         lines.push("| :---: | :---: | :---: | :---:  |".into());
@@ -77,7 +80,7 @@ fn construct_table(prefix: &str, timings: Timings, total_millis: f64) -> String 
         }
 
         lines.push(String::new());
-        lines.push(format!("**{year} total: {year_millis:.2}ms**"));
+        lines.push("</details>".into());
     }
 
     lines.push(String::new());
@@ -179,22 +182,24 @@ mod tests {
             "<!--- benchmarking table --->",
             "## Benchmarks",
             "",
-            "### 2025",
+            "<details>",
+            "<summary>2025 (Total: 90000.00ms)</summary>",
             "",
             "| Day | Parse | Part 1 | Part 2 |",
             "| :---: | :---: | :---: | :---:  |",
             "| [Day 4](./src/solutions/2025/04.rs) | `-` | `40ms` | `50ms` |",
             "",
-            "**2025 total: 90000.00ms**",
+            "</details>",
             "",
-            "### 2026",
+            "<details>",
+            "<summary>2026 (Total: 100000.00ms)</summary>",
             "",
             "| Day | Parse | Part 1 | Part 2 |",
             "| :---: | :---: | :---: | :---:  |",
             "| [Day 1](./src/solutions/2026/01.rs) | `-` | `10ms` | `20ms` |",
             "| [Day 2](./src/solutions/2026/02.rs) | `-` | `30ms` | `40ms` |",
             "",
-            "**2026 total: 100000.00ms**",
+            "</details>",
             "",
             "**Overall total: 190.00ms**",
             "<!--- benchmarking table --->",
