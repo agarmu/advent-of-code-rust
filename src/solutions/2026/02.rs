@@ -13,10 +13,23 @@ pub enum Color {
     Violet,
 }
 
+const DIST: [[u64; 6]; 6] = {
+    let mut lut = [[0; 6]; 6];
+    let mut from = 0;
+    while from < 6 {
+        let mut to = 0;
+        while to < 6 {
+            lut[from][to] = if to > from { to - from } else { 6 - from + to } as u64;
+            to += 1;
+        }
+        from += 1;
+    }
+    lut
+};
+
 impl Color {
     fn dist_to_next(self, next: Color) -> u64 {
-        let (from, to) = (self as u64, next as u64);
-        if to > from { to - from } else { 6 - from + to }
+        DIST[self as usize][next as usize]
     }
 }
 
@@ -30,18 +43,13 @@ impl TryFrom<u8> for Color {
             b'g' => Self::Green,
             b'b' => Self::Blue,
             b'v' => Self::Violet,
-            _ => Err("invalid character")?,
+            _ => unreachable!(),
         })
     }
 }
 
 fn parse(input: &str) -> Result<Vec<Color>, &'static str> {
-    let input = input.trim();
-    let mut colors = Vec::with_capacity(input.len());
-    for b in input.bytes() {
-        colors.push(Color::try_from(b)?);
-    }
-    Ok(colors)
+    Ok(input.trim().bytes().map(|b| Color::try_from(b).unwrap()).collect())
 }
 
 pub fn part_one(input: &[Color]) -> Option<u64> {
