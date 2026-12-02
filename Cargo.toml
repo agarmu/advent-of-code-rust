@@ -29,6 +29,16 @@ tinyjson = "2.5.1"
 # Solution dependencies
 itertools = "0.15.0"
 bytecount = "0.6.9"
+hashbrown = { version = "0.17.2", features = ["rayon"] }
+regex = "1.13.2"
+rayon = "1.12.0"
+num = "0.4.3"
+nalgebra = "0.35.0"
+bit-vec = "0.10.2"
+partitions = { git = "https://github.com/DDOtten/partitions", version = "0.2.4" }
 
 [build-dependencies]
 glob = "0.3.4"
+
+[dev-dependencies]
+pretty_assertions = "1.4.1"
