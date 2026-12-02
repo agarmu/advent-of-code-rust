@@ -11,23 +11,31 @@ fn parse(input: &str) -> Result<Vec<u64>, ParseIntError> {
         .collect::<Result<Vec<_>, _>>()
 }
 
+fn counts(input: &[u64]) -> [usize; 1000] {
+    let mut counts = [0; 1000];
+    for &id in input {
+        counts[id as usize] += 1;
+    }
+    counts
+}
+
 pub fn part_one(input: &[u64]) -> Option<u64> {
-    input
-        .iter()
-        .counts()
+    counts(input)
         .into_iter()
-        .k_largest_by_key(3, |&(_, count)| count)
-        .map(|x| *x.0)
+        .enumerate()
+        .filter(|&(_, n)| n > 0)
+        .k_largest_by_key(3, |&(_, n)| n)
+        .map(|(id, _)| id as u64)
         .reduce(u64::wrapping_mul)
 }
 
 pub fn part_two(input: &[u64]) -> Option<u64> {
-    input
-        .iter()
-        .counts()
+    counts(input)
         .into_iter()
-        .k_smallest_by_key(3, |&(_, count)| count)
-        .map(|x| *x.0)
+        .enumerate()
+        .filter(|&(_, n)| n > 0)
+        .k_smallest_by_key(3, |&(_, n)| n)
+        .map(|(id, _)| id as u64)
         .reduce(u64::wrapping_mul)
 }
 
