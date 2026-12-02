@@ -12,8 +12,10 @@ use crate::template::{ANSI_ITALIC, ANSI_RESET, Day, aoc_cli};
 pub fn run_part<I: Copy, T: Display>(func: fn(I) -> Option<T>, input: I, day: Day, part: u8) {
     let part_str = format!("Part {part}");
 
-    let (result, duration, samples) =
-        run_timed(func, input, |result| print_result(result, &part_str, ""));
+    let (result, duration, samples) = run_timed(func, input, |result| {
+        print_result(result, &part_str, "");
+        result.is_some()
+    });
 
     print_result(&result, &part_str, &format_duration(&duration, samples));
 
@@ -25,11 +27,15 @@ pub fn run_part<I: Copy, T: Display>(func: fn(I) -> Option<T>, input: I, day: Da
 /// The return type of a `parse` function: either `Option<T>` or `Result<T, E>`.
 pub trait ParseResult {
     type Output;
+    fn is_ok(&self) -> bool;
     fn into_parsed(self) -> Result<Self::Output, String>;
 }
 
 impl<T> ParseResult for Option<T> {
     type Output = T;
+    fn is_ok(&self) -> bool {
+        self.is_some()
+    }
     fn into_parsed(self) -> Result<T, String> {
         self.ok_or_else(String::new)
     }
@@ -37,13 +43,19 @@ impl<T> ParseResult for Option<T> {
 
 impl<T, E: Debug> ParseResult for Result<T, E> {
     type Output = T;
+    fn is_ok(&self) -> bool {
+        self.is_ok()
+    }
     fn into_parsed(self) -> Result<T, String> {
         self.map_err(|e| format!("{e:?}"))
     }
 }
 
 pub fn run_parse<I: Copy, P: ParseResult>(func: fn(I) -> P, input: I) -> Option<P::Output> {
-    let (result, duration, samples) = run_timed(func, input, |_| print!("Parser: "));
+    let (result, duration, samples) = run_timed(func, input, |result| {
+        print!("Parser: ");
+        result.is_ok()
+    });
 
     print!("\r");
     match result.into_parsed() {
@@ -61,7 +73,12 @@ pub fn run_parse<I: Copy, P: ParseResult>(func: fn(I) -> P, input: I) -> Option<
 /// Run a solution part. The behavior differs depending on whether the `--time` flag is passed:
 ///  1. without it, the function is executed once.
 ///  2. with `--time`, the function is benched (approx. 1 second of execution time or 10 samples, whatever takes longer.)
-fn run_timed<I: Copy, T>(func: fn(I) -> T, input: I, hook: impl Fn(&T)) -> (T, Duration, u128) {
+///     It is not benched if `hook` returns `false`.
+fn run_timed<I: Copy, T>(
+    func: fn(I) -> T,
+    input: I,
+    hook: impl Fn(&T) -> bool,
+) -> (T, Duration, u128) {
     let timer = Instant::now();
     let result = {
         #[cfg(feature = "dhat-heap")]
@@ -71,9 +88,7 @@ fn run_timed<I: Copy, T>(func: fn(I) -> T, input: I, hook: impl Fn(&T)) -> (T, D
     };
     let base_time = timer.elapsed();
 
-    hook(&result);
-
-    let run = if std::env::args().any(|x| x == "--time") {
+    let run = if hook(&result) && std::env::args().any(|x| x == "--time") {
         bench(func, input)
     } else {
         (base_time, 1)
