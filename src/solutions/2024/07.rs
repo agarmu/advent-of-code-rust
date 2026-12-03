@@ -1,5 +1,7 @@
 advent_of_code::solution!(2024, 7);
 
+use advent_of_code::util::ParseExt;
+
 pub struct Data {
     pub target: u64,
     pub numbers: Vec<u64>,
@@ -11,13 +13,9 @@ fn parse(input: &str) -> Option<Vec<Data>> {
         .map(|x| {
             let (l, r) = x.split_once(":")?;
 
-            let des = l.trim().parse().ok()?;
+            let des = l.unsigned();
 
-            let r = r
-                .split_whitespace()
-                .map(|x| x.parse().ok())
-                .rev()
-                .collect::<Option<Vec<_>>>()?;
+            let r = r.iter_unsigned().rev().collect();
 
             Some(Data {
                 target: des,
@@ -60,11 +58,7 @@ pub const fn suffix_strict(mut a: u64, mut b: u64) -> Option<u64> {
         b /= 10;
         a /= 10;
     }
-    if b == 0 {
-        Some(a)
-    } else {
-        None
-    }
+    if b == 0 { Some(a) } else { None }
 }
 
 pub fn solvable_pt2(target: u64, numbers: &[u64]) -> bool {
