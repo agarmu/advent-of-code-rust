@@ -1,4 +1,4 @@
-/// Encapsulates code that interacts with solution functions.
+//! Encapsulates code that interacts with solution functions.
 use std::fmt::{Debug, Display};
 use std::process;
 use std::process::Output;
@@ -7,68 +7,115 @@ use std::time::{Duration, Instant};
 use crate::template::ANSI_BOLD;
 use crate::template::{ANSI_RESET, Day, aoc_cli};
 
-pub fn run_part<I: Copy, T: Display>(
-    func: fn(I) -> Option<T>,
-    input: I,
+/// Autoref dispatch for `Option<T>` and `Result<T, E>` return types (`Some(val)`).
+pub trait SpecializedResult {
+    type Output;
+    type Error;
+    fn take_result(self) -> Result<Self::Output, String>
+    where
+        Self::Error: Debug;
+}
+
+impl<T> SpecializedResult for Option<Option<T>> {
+    type Output = T;
+    type Error = ();
+    fn take_result(self) -> Result<T, String> {
+        self.unwrap().ok_or_else(String::new)
+    }
+}
+
+impl<T, E> SpecializedResult for Option<Result<T, E>> {
+    type Output = T;
+    type Error = E;
+    fn take_result(self) -> Result<T, String>
+    where
+        E: Debug,
+    {
+        self.unwrap().map_err(|e| format!("{e:?}"))
+    }
+}
+
+/// Fallback autoref dispatch for plain `T` return types (`Some(val)`).
+pub trait FallbackResult {
+    type Output;
+    fn take_result(&mut self) -> Result<Self::Output, String>;
+}
+
+impl<T> FallbackResult for Option<T> {
+    type Output = T;
+    fn take_result(&mut self) -> Result<T, String> {
+        Ok(self.take().unwrap())
+    }
+}
+
+/// Rejects nested `Option`/`Result` outputs via autoref dispatch on `&Result<T, String>`.
+#[diagnostic::on_unimplemented(message = "nested `Option` or `Result` return types are not allowed")]
+pub trait FlatOutput {}
+
+pub trait RejectNested {
+    fn assert_flat(self)
+    where
+        Self: FlatOutput;
+}
+
+impl<T> RejectNested for &Result<Option<T>, String> {
+    fn assert_flat(self)
+    where
+        Self: FlatOutput,
+    {
+    }
+}
+
+impl<T, E> RejectNested for &Result<Result<T, E>, String> {
+    fn assert_flat(self)
+    where
+        Self: FlatOutput,
+    {
+    }
+}
+
+pub trait AcceptFlat {
+    fn assert_flat(&self) {}
+}
+
+impl<T> AcceptFlat for &Result<T, String> {}
+
+pub fn finish_part<T: Display>(
+    result: Result<T, String>,
+    duration: Duration,
     year: u16,
     day: Day,
     part: u8,
 ) {
     let part_str = format!("Part {part}");
 
-    let (result, duration) = run_timed(func, input);
-
     print_result(&result, &part_str, &format_duration(&duration));
 
-    if let Some(result) = result {
+    if let Ok(result) = result {
         submit_result(result, year, day, part);
     }
 }
 
-/// The return type of a `parse` function: either `Option<T>` or `Result<T, E>`.
-pub trait ParseResult {
-    type Output;
-    fn is_ok(&self) -> bool;
-    fn into_parsed(self) -> Result<Self::Output, String>;
-}
-
-impl<T> ParseResult for Option<T> {
-    type Output = T;
-    fn is_ok(&self) -> bool {
-        self.is_some()
-    }
-    fn into_parsed(self) -> Result<T, String> {
-        self.ok_or_else(String::new)
-    }
-}
-
-impl<T, E: Debug> ParseResult for Result<T, E> {
-    type Output = T;
-    fn is_ok(&self) -> bool {
-        self.is_ok()
-    }
-    fn into_parsed(self) -> Result<T, String> {
-        self.map_err(|e| format!("{e:?}"))
-    }
-}
-
-pub fn run_parse<I: Copy, P: ParseResult>(func: fn(I) -> P, input: I) -> Option<P::Output> {
-    let (result, duration) = run_timed(func, input);
-
+pub fn finish_parse<T>(result: Result<T, String>, duration: Duration) -> Option<T> {
     print!("\r");
-    match result.into_parsed() {
+    match result {
         Ok(parsed) => {
             println!("Parser:{}", format_duration(&duration));
             Some(parsed)
         }
         Err(e) => {
-            println!("Parser: ✖ {e}             ");
+            let suffix = if e.is_empty() {
+                String::new()
+            } else {
+                format!(" {e}")
+            };
+            println!("Parser: ✖{suffix}             ");
             None
         }
     }
 }
 
-fn run_timed<I: Copy, T>(func: fn(I) -> T, input: I) -> (T, Duration) {
+pub fn run_timed<I: Copy, T>(func: fn(I) -> T, input: I) -> (T, Duration) {
     let timer = Instant::now();
     let result = {
         #[cfg(feature = "dhat-heap")]
@@ -83,11 +130,11 @@ fn format_duration(duration: &Duration) -> String {
     format!(" ({duration:.1?})")
 }
 
-fn print_result<T: Display>(result: &Option<T>, part: &str, duration_str: &str) {
+fn print_result<T: Display>(result: &Result<T, String>, part: &str, duration_str: &str) {
     let is_intermediate_result = duration_str.is_empty();
 
     match result {
-        Some(result) => {
+        Ok(result) => {
             if result.to_string().contains('\n') {
                 let str = format!("{part}: ▼ {duration_str}");
                 if is_intermediate_result {
@@ -107,12 +154,17 @@ fn print_result<T: Display>(result: &Option<T>, part: &str, duration_str: &str) 
                 }
             }
         }
-        None => {
+        Err(e) => {
+            let suffix = if e.is_empty() {
+                String::new()
+            } else {
+                format!(" {e}")
+            };
             if is_intermediate_result {
-                print!("{part}: ✖");
+                print!("{part}: ✖{suffix}");
             } else {
                 print!("\r");
-                println!("{part}: ✖             ");
+                println!("{part}: ✖{suffix}             ");
             }
         }
     }

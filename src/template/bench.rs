@@ -6,7 +6,6 @@ use criterion::{BenchmarkGroup, Throughput};
 
 pub use criterion::Criterion;
 
-use crate::template::runner::ParseResult;
 use crate::template::{Day, get_data_path};
 
 pub fn read_input(year: u16, day: Day) -> Option<String> {
@@ -24,15 +23,13 @@ pub fn group(
     group
 }
 
-pub fn bench_parse<I: Copy, P: ParseResult>(
+pub fn bench_parse<I: Copy, P>(
     group: &mut BenchmarkGroup<'_, WallTime>,
     func: fn(I) -> P,
     input: I,
-) -> Option<P::Output> {
-    let parsed = func(input).into_parsed().ok()?;
+) {
     let func = black_box(func);
     group.bench_function("parse", |b| b.iter(|| func(black_box(input))));
-    Some(parsed)
 }
 
 pub fn bench_part<I: Copy, T>(

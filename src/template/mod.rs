@@ -37,6 +37,20 @@ pub fn read_file(folder: &str, year: u16, day: Day) -> String {
     f.expect("could not open input file")
 }
 
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __take_result {
+    ($expr:expr) => {{
+        #[allow(unused_imports)]
+        use $crate::template::runner::{
+            AcceptFlat as _, FallbackResult as _, RejectNested as _, SpecializedResult as _,
+        };
+        let __res = Some($expr).take_result();
+        (&__res).assert_flat();
+        __res
+    }};
+}
+
 /// Runs a part on the parsed example input, e.g. `example!(part_one)`.
 /// Pass a part number to use that part's own example file, e.g. `example!(part_two, 2)` reads `DD-2.txt`.
 #[macro_export]
@@ -47,11 +61,11 @@ macro_rules! example {
     ($part:ident, $n:expr) => {
         $crate::example!(@run $part, $crate::template::read_file_part("examples", YEAR, DAY, $n))
     };
-    (@run $part:ident, $input:expr) => {
-        $part(
-            &$crate::template::runner::ParseResult::into_parsed(parse(&$input)).unwrap(),
-        )
-    };
+    (@run $part:ident, $input:expr) => {{
+        let __input = $input;
+        let __parsed = $crate::__take_result!(parse(__input.as_str())).unwrap();
+        $part(&__parsed)
+    }};
 }
 
 /// Helper function that reads a text file to string, appending a part suffix. E.g. like `01-2.txt`.
@@ -90,12 +104,16 @@ macro_rules! solution {
         pub const DAY: $crate::template::Day = $crate::day!($day);
 
         pub fn run() {
-            use $crate::template::runner::*;
+            use $crate::template::runner::{finish_parse, finish_part, run_timed};
             let input = $crate::template::read_file("inputs", YEAR, DAY);
-            let Some(parsed) = run_parse(parse, input.as_str()) else {
+            let (raw, duration) = run_timed(parse, input.as_str());
+            let Some(parsed) = finish_parse($crate::__take_result!(raw), duration) else {
                 return;
             };
-            $( run_part($func, &parsed, YEAR, DAY, $part); )*
+            $(
+                let (raw, duration) = run_timed($func, &parsed);
+                finish_part($crate::__take_result!(raw), duration, YEAR, DAY, $part);
+            )*
         }
 
         pub fn bench(c: &mut $crate::template::bench::Criterion) {
@@ -104,9 +122,10 @@ macro_rules! solution {
                 return;
             };
             let mut group = group(c, YEAR, DAY, input.len());
-            let Some(parsed) = bench_parse(&mut group, parse, input.as_str()) else {
+            let Ok(parsed) = $crate::__take_result!(parse(input.as_str())) else {
                 return;
             };
+            bench_parse(&mut group, parse, input.as_str());
             $( bench_part(&mut group, $part, $func, &parsed); )*
         }
     };
