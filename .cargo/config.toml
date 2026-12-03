@@ -8,5 +8,8 @@ readme = "run --quiet --release -- readme"
 solve = "run --quiet --release -- solve"
 all = "run --quiet --release -- all"
 
+[build]
+rustflags = ["-Ctarget-cpu=native"]
+
 [env]
 AOC_YEAR = "2026"
