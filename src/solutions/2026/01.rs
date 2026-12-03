@@ -1,14 +1,10 @@
 advent_of_code::solution!(2026, 1);
 
-use std::num::ParseIntError;
-
+use advent_of_code::util::ParseExt;
 use itertools::Itertools;
 
-fn parse(input: &str) -> Result<Vec<u64>, ParseIntError> {
-    input
-        .lines()
-        .map(str::parse::<u64>)
-        .collect::<Result<Vec<_>, _>>()
+fn parse(input: &str) -> Option<Vec<u64>> {
+    input.iter_unsigned().collect_vec().into()
 }
 
 fn counts(input: &[u64]) -> [usize; 1000] {
