@@ -1,5 +1,7 @@
 advent_of_code::solution!(2023, 15);
 
+use advent_of_code::util::ParseExt;
+
 fn parse(input: &str) -> Option<Vec<&str>> {
     let l1 = input.lines().next().unwrap_or("");
     Some(l1.split(",").map(|x| x.trim()).collect())
@@ -35,7 +37,7 @@ pub fn handle_token<'a, 'b>(token: &'a str, map: &'b mut Map)
     } else {
         let (t, v) = token.split_once("=").expect("if not -, then =");
         let hash = hash(t.as_bytes());
-        let new_val = v.parse::<i32>().expect("hehe");
+        let new_val = v.unsigned() as i32;
         let row = &mut map[hash as usize];
         let q = row.iter().enumerate().filter_map(|x| if x.1.0 == t { Some(x.0) } else { None }).next();
         let Some(idx) = q else {

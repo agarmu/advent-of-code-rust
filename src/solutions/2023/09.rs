@@ -1,5 +1,7 @@
 advent_of_code::solution!(2023, 9);
 
+use advent_of_code::util::ParseExt;
+
 pub fn calculate_differences(x: &mut [i64]) -> &mut [i64] {
     if x.len() == 0 {
         panic!("???")
@@ -44,11 +46,7 @@ pub fn calculate_prev_value(x: &mut [i64]) -> i64 {
 fn parse(input: &str) -> Option<Vec<Vec<i64>>> {
     input
         .lines()
-        .map(|x| {
-            x.split_ascii_whitespace()
-                .map(|x| x.parse::<i64>().ok())
-                .collect()
-        })
+        .map(|x| Some(x.iter_signed().collect()))
         .collect()
 }
 

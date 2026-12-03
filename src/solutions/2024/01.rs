@@ -1,17 +1,12 @@
 advent_of_code::solution!(2024, 1);
 
+use advent_of_code::util::ParseExt;
+
 use hashbrown::HashMap;
+use itertools::Itertools;
 
 fn parse(input: &str) -> Option<(Vec<i64>, Vec<i64>)> {
-    let (l, r): (Vec<_>, Vec<_>) = input
-        .lines()
-        .map(|x| -> (i64, i64) {
-            let mut s = x.split_whitespace();
-            let l = s.next().unwrap().parse::<i64>().unwrap();
-            let r = s.next().unwrap().parse::<i64>().unwrap();
-            (l, r)
-        })
-        .unzip();
+    let (l, r): (Vec<_>, Vec<_>) = input.iter_signed().tuples().unzip();
     Some((l, r))
 }
 

@@ -1,4 +1,6 @@
 advent_of_code::solution!(2023, 6);
+
+use advent_of_code::util::ParseExt;
 fn parse(input: &str) -> Option<(&str, &str)> {
     let mut lines = input.lines();
     let time = lines.next()?.strip_prefix("Time:")?;
@@ -7,12 +9,8 @@ fn parse(input: &str) -> Option<(&str, &str)> {
 }
 
 pub fn part_one(&(time, dist): &(&str, &str)) -> Option<u64> {
-    let times = time
-        .split_ascii_whitespace()
-        .map(|x| x.bytes().fold(0u64, |a, x| 10 * a + (x - b'0') as u64));
-    let distances = dist
-        .split_ascii_whitespace()
-        .map(|x| x.bytes().fold(0u64, |a, x| 10 * a + (x - b'0') as u64));
+    let times = time.iter_unsigned();
+    let distances = dist.iter_unsigned();
     Some(
         times
             .zip(distances)

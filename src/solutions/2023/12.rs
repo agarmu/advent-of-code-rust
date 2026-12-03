@@ -2,6 +2,8 @@ use itertools::Itertools;
 
 advent_of_code::solution!(2023, 12);
 
+use advent_of_code::util::ParseExt;
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 enum Spring {
     Working,
@@ -19,7 +21,7 @@ impl Record {
     fn parse(x: &str) -> Self {
         let (f, l) = x.split_once(" ").unwrap();
         let springs = f.bytes().map(Spring::parse).collect_vec();
-        let counts = l.split(",").filter_map(|x| x.parse().ok()).collect_vec();
+        let counts = l.iter_unsigned().map(|x| x as usize).collect_vec();
         Self { springs, counts }
     }
 

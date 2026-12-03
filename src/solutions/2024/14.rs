@@ -6,6 +6,8 @@ use num::Integer;
 
 advent_of_code::solution!(2024, 14);
 
+use advent_of_code::util::ParseExt;
+
 const SIZE: Vec2<usize> = Vec2::new(101, 103);
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
@@ -55,12 +57,6 @@ fn wrap(v: Vec2<i64>, size: Vec2<usize>) -> Vec2<usize> {
     )
 }
 
-fn parse_single(x: &str) -> Option<Vec2<i64>> {
-    let (_, x) = x.split_once("=")?;
-    let (l, r) = x.split_once(",")?;
-    Some(Vec2::new(l.parse().ok()?, r.parse().ok()?))
-}
-
 type RawRobot = (Vec2<i64>, Vec2<i64>);
 
 fn parse(input: &str) -> Option<Vec<RawRobot>> {
@@ -68,8 +64,8 @@ fn parse(input: &str) -> Option<Vec<RawRobot>> {
         .trim()
         .lines()
         .map(|x| {
-            let (p, v) = x.split_once(" ")?;
-            Some((parse_single(p)?, parse_single(v)?))
+            let (px, py, vx, vy) = x.iter_signed().collect_tuple()?;
+            Some((Vec2::new(px, py), Vec2::new(vx, vy)))
         })
         .collect()
 }

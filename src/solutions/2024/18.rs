@@ -2,9 +2,12 @@ use std::collections::VecDeque;
 
 use advent_of_code::util::Vec2;
 use bit_vec::BitVec;
+use itertools::Itertools;
 use partitions::PartitionVec;
 
 advent_of_code::solution!(2024, 18);
+
+use advent_of_code::util::ParseExt;
 
 const GRID_SIZE: usize = 71;
 
@@ -22,8 +25,8 @@ fn parse(input: &str) -> Option<Vec<Vec2<i64>>> {
         .trim()
         .lines()
         .map(|l| {
-            let (x, y) = l.split_once(",")?;
-            Some(Vec2::new(x.trim().parse().ok()?, y.trim().parse().ok()?))
+            let (x, y) = l.iter_signed().collect_tuple()?;
+            Some(Vec2::new(x, y))
         })
         .collect()
 }

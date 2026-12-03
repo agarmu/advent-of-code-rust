@@ -1,6 +1,9 @@
 advent_of_code::solution!(2024, 5);
 
+use advent_of_code::util::ParseExt;
+
 use hashbrown::{HashMap, HashSet};
+use itertools::Itertools;
 
 #[derive(Debug, PartialEq, Eq, Clone)]
 struct Input {
@@ -11,13 +14,7 @@ struct Input {
 fn parse(input: &str) -> Option<Input> {
     let (lhs, rhs) = input.split_once("\n\n")?;
 
-    let edgelist = lhs.lines().map(|x| {
-        let (from, to) = x.split_once('|').expect("Could not parse line");
-        (
-            from.parse::<i64>().expect("Invalid Number"),
-            to.parse::<i64>().expect("Invalid Number"),
-        )
-    });
+    let edgelist = lhs.iter_signed().tuples();
 
     let mut edges = HashMap::new();
     for (from, to) in edgelist {
@@ -29,11 +26,7 @@ fn parse(input: &str) -> Option<Input> {
 
     let sorts = rhs
         .lines()
-        .map(|x| {
-            x.split(',')
-                .map(|x| x.parse::<i64>().expect("Invalid Number"))
-                .collect()
-        })
+        .map(|x| x.iter_signed().collect())
         .collect();
 
     Some(Input { edges, sorts })

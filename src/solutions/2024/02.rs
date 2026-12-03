@@ -1,13 +1,11 @@
 advent_of_code::solution!(2024, 2);
 
+use advent_of_code::util::ParseExt;
+
 fn parse(input: &str) -> Option<Vec<Vec<i64>>> {
     input
         .lines()
-        .map(|x| {
-            x.split_whitespace()
-                .map(|x| x.parse::<i64>().ok())
-                .collect()
-        })
+        .map(|x| Some(x.iter_signed().collect()))
         .collect()
 }
 

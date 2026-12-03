@@ -2,6 +2,8 @@ use itertools::Itertools;
 
 advent_of_code::solution!(2024, 17);
 
+use advent_of_code::util::ParseExt;
+
 type Reg = u64;
 #[derive(Debug, Clone)]
 struct Machine<'a> {
@@ -103,25 +105,11 @@ impl Iterator for Machine<'_> {
 }
 
 fn parse(input: &str) -> Option<(Reg, Reg, Reg, Vec<Reg>)> {
-    let (fst, snd) = input.split_once("\n\n")?;
-
-    let mut regvals = fst
-        .lines()
-        .map(|l| l.split_once(":").unwrap().1.trim())
-        .map(|x| x.parse().unwrap());
-
-    let a = regvals.next()?;
-    let b = regvals.next()?;
-    let c = regvals.next()?;
-
-    let input = snd
-        .trim()
-        .split_once(":")?
-        .1
-        .trim()
-        .split(",")
-        .map(|x| x.parse().unwrap())
-        .collect();
+    let mut nums = input.iter_unsigned();
+    let a = nums.next()?;
+    let b = nums.next()?;
+    let c = nums.next()?;
+    let input = nums.collect();
 
     Some((a, b, c, input))
 }

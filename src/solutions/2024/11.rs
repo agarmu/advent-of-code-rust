@@ -2,11 +2,10 @@ use hashbrown::HashMap;
 
 advent_of_code::solution!(2024, 11);
 
+use advent_of_code::util::ParseExt;
+
 fn parse(input: &str) -> Option<Vec<u64>> {
-    input
-        .split_whitespace()
-        .map(|x| x.parse().ok())
-        .collect()
+    Some(input.iter_unsigned().collect())
 }
 
 fn total_length(x: u64, n: u64, memo: &mut HashMap<(u64, u64), u64>) -> u64 {

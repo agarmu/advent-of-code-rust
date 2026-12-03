@@ -1,21 +1,11 @@
 use advent_of_code::util::Vec2;
+use itertools::Itertools;
 
 use nalgebra::Vector2;
 
 advent_of_code::solution!(2024, 13);
 
-fn get_nums(x: &str, delim: &str) -> Vec2<i64> {
-    let s = x.split_once(":").unwrap().1;
-    let (l, r) = s.split_once(",").unwrap();
-
-    let x = l.split_once(delim).unwrap().1;
-    let y = r.split_once(delim).unwrap().1;
-
-    let xval = x.parse().unwrap();
-    let yval = y.parse().unwrap();
-
-    Vec2::new(xval, yval)
-}
+use advent_of_code::util::ParseExt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Entry {
@@ -28,10 +18,10 @@ type Mat = nalgebra::Matrix2<f64>;
 
 impl Entry {
     fn parse(x: &str) -> Self {
-        let mut lines = x.lines();
-        let a = get_nums(lines.next().unwrap(), "+");
-        let b = get_nums(lines.next().unwrap(), "+");
-        let result = get_nums(lines.next().unwrap(), "=");
+        let mut nums = x.iter_signed().tuples().map(|(x, y)| Vec2::new(x, y));
+        let a = nums.next().unwrap();
+        let b = nums.next().unwrap();
+        let result = nums.next().unwrap();
 
         Self { a, b, result }
     }

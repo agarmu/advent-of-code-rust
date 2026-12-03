@@ -1,26 +1,19 @@
 advent_of_code::solution!(2023, 4);
 
-type B = Vec<u32>;
+use advent_of_code::util::ParseExt;
+
+type B = Vec<u64>;
 
 fn get_count(line: &str, buffer: &mut B) -> usize {
     buffer.clear();
     let (_, u) = line.split_once(':').unwrap();
     let (before, after) = u.split_once('|').unwrap();
-    buffer.extend(before.split_ascii_whitespace().map(fast_string_parse));
+    buffer.extend(before.iter_unsigned());
     after
-        .split_ascii_whitespace()
-        .map(fast_string_parse)
+        .iter_unsigned()
         .fold(0, |i, x| if buffer.contains(&x) { i + 1 } else { i })
 }
 
-#[inline(always)]
-fn fast_string_parse(x: &str) -> u32 {
-    let mut ans = 0;
-    for i in x.bytes() {
-        ans = ans * 10 + (i - b'0') as u32;
-    }
-    ans
-}
 fn parse(input: &str) -> Option<Vec<usize>> {
     let mut buffer = B::with_capacity(20);
     Some(input.lines().map(|x| get_count(x, &mut buffer)).collect())

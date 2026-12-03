@@ -1,5 +1,7 @@
 advent_of_code::solution!(2024, 3);
 
+use advent_of_code::util::ParseExt;
+
 use regex::Regex;
 
 struct Mul {
@@ -67,8 +69,8 @@ fn parse(input: &str) -> Option<Vec<Instr>> {
                 let _ = q.next();
                 let arg1 = q.next().unwrap().unwrap().as_str();
                 let arg2 = q.next().unwrap().unwrap().as_str();
-                let lhs = arg1.parse().unwrap();
-                let rhs = arg2.parse().unwrap();
+                let lhs = arg1.signed();
+                let rhs = arg2.signed();
                 Instr::Multiply(Mul { lhs, rhs })
             } else if r.as_bytes()[2] == b'(' {
                 return Instr::Do;

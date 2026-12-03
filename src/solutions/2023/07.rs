@@ -4,6 +4,8 @@ use itertools::Itertools;
 
 advent_of_code::solution!(2023, 7);
 
+use advent_of_code::util::ParseExt;
+
 fn parse_char<const J: u8>(x: u8) -> u8 {
     match x {
         b'A' => 14,
@@ -60,7 +62,7 @@ fn parse(input: &str) -> Option<Vec<(&str, usize)>> {
         .lines()
         .map(|x| {
             let (a, b) = x.trim().split_once(' ')?;
-            Some((a, b.parse().ok()?))
+            Some((a, b.iter_unsigned().next()? as usize))
         })
         .collect()
 }
