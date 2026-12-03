@@ -1,4 +1,4 @@
-use advent_of_code::template::commands::{all, download, read, scaffold, solve, time};
+use advent_of_code::template::commands::{all, download, read, readme, scaffold, solve};
 use args::{AppArguments, parse};
 
 #[cfg(feature = "today")]
@@ -19,6 +19,7 @@ mod args {
             year: u16,
             day: Day,
         },
+        Readme,
         Scaffold {
             year: u16,
             day: Day,
@@ -35,12 +36,6 @@ mod args {
         All {
             year: u16,
             release: bool,
-        },
-        Time {
-            year: u16,
-            all: bool,
-            day: Option<Day>,
-            store: bool,
         },
         #[cfg(feature = "today")]
         Today,
@@ -84,24 +79,11 @@ mod args {
                 year,
                 release: args.contains("--release"),
             },
-            Some("time") => {
-                let all = args.contains("--all");
-                let store = args.contains("--store");
-
-                AppArguments::Time {
-                    year,
-                    all,
-                    day: args
-                        .opt_free_from_str()?
-                        .map(|day| check_day(year, day))
-                        .transpose()?,
-                    store,
-                }
-            }
             Some("download") => AppArguments::Download {
                 year,
                 day: check_day(year, args.free_from_str()?)?,
             },
+            Some("readme") => AppArguments::Readme,
             Some("read") => AppArguments::Read {
                 year,
                 day: check_day(year, args.free_from_str()?)?,
@@ -146,14 +128,9 @@ fn main() {
         }
         Ok(args) => match args {
             AppArguments::All { year, release } => all::handle(year, release),
-            AppArguments::Time {
-                year,
-                day,
-                all,
-                store,
-            } => time::handle(year, day, all, store),
             AppArguments::Download { year, day } => download::handle(year, day),
             AppArguments::Read { year, day } => read::handle(year, day),
+            AppArguments::Readme => readme::handle(),
             AppArguments::Scaffold {
                 year,
                 day,

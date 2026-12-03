@@ -1,9 +1,7 @@
-use std::{collections::HashMap, fs, io::Error, str::FromStr};
+use std::{collections::HashMap, env, fs, io, path::PathBuf, time::Duration};
 use tinyjson::JsonValue;
 
 use crate::template::Day;
-
-static TIMINGS_FILE_PATH: &str = "./data/timings.json";
 
 /// Represents benchmark times for a single day.
 #[derive(Clone, Debug)]
@@ -24,419 +22,117 @@ pub struct Timings {
 }
 
 impl Timings {
-    /// Dehydrate timings to a JSON file.
-    pub fn store_file(&self) -> Result<(), Error> {
-        let json = JsonValue::from(self.clone());
-        let mut file = fs::File::create(TIMINGS_FILE_PATH)?;
-        json.format_to(&mut file)
-    }
-
-    /// Rehydrate timings from a JSON file. If not present, returns empty timings.
-    pub fn read_from_file() -> Self {
-        fs::read_to_string(TIMINGS_FILE_PATH)
-            .map_err(|x| x.to_string())
-            .and_then(Timings::try_from)
-            .unwrap_or_default()
-    }
-
-    /// Merge two sets of timings, overwriting `self` with `other` if present.
-    pub fn merge(&self, new: &Self) -> Self {
-        let mut data: Vec<Timing> = vec![];
-
-        for timing in &new.data {
-            data.push(timing.clone());
-        }
-
-        for timing in &self.data {
-            if !data
-                .iter()
-                .any(|t| t.year == timing.year && t.day == timing.day)
-            {
-                data.push(timing.clone());
-            }
-        }
-
-        data.sort_unstable_by_key(|a| (a.year, a.day));
-        Timings { data }
+    /// Read the latest criterion results, keeping the README's existing time where there is none.
+    pub fn from_criterion(readme: &str) -> io::Result<Self> {
+        let existing = existing_timings(readme);
+        let data = solved_days()?
+            .into_iter()
+            .map(|(year, day)| {
+                let old = existing.get(&(year, day)).cloned().unwrap_or_default();
+                let [parse, part_1, part_2] = [("parse", 0), ("part_1", 1), ("part_2", 2)].map(
+                    |(id, i)| match median_nanos(year, day, id) {
+                        Some(nanos) => Some((
+                            format!("{:.1?}", Duration::from_secs_f64(nanos / 1e9)),
+                            nanos,
+                        )),
+                        None => old[i].clone().map(|s| {
+                            let nanos = parse_duration(&s).unwrap_or(0.0);
+                            (s, nanos)
+                        }),
+                    },
+                );
+                let total_nanos = [&parse, &part_1, &part_2]
+                    .into_iter()
+                    .flatten()
+                    .map(|p| p.1)
+                    .sum();
+                Timing {
+                    year,
+                    day,
+                    parse: parse.map(|p| p.0),
+                    part_1: part_1.map(|p| p.0),
+                    part_2: part_2.map(|p| p.0),
+                    total_nanos,
+                }
+            })
+            .filter(|t| t.parse.is_some() || t.part_1.is_some() || t.part_2.is_some())
+            .collect();
+        Ok(Timings { data })
     }
 
     /// Sum up total duration of timings as millis.
     pub fn total_millis(&self) -> f64 {
         self.data.iter().map(|x| x.total_nanos).sum::<f64>() / 1_000_000_f64
     }
-
-    pub fn is_day_complete(&self, year: u16, day: Day) -> bool {
-        self.data.iter().any(|t| {
-            t.year == year
-                && t.day == day
-                && t.part_1.is_some()
-                && (t.part_2.is_some() || !day.has_part_two(year))
-        })
-    }
 }
 
-/* -------------------------------------------------------------------------- */
-
-impl From<Timings> for JsonValue {
-    fn from(value: Timings) -> Self {
-        let mut map: HashMap<String, JsonValue> = HashMap::new();
-
-        map.insert(
-            "data".into(),
-            JsonValue::Array(value.data.iter().map(JsonValue::from).collect()),
-        );
-
-        JsonValue::Object(map)
-    }
+fn criterion_dir() -> PathBuf {
+    env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| PathBuf::from("target"), PathBuf::from)
+        .join("criterion")
 }
 
-impl TryFrom<String> for Timings {
-    type Error = String;
-
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        let json = JsonValue::from_str(&value).or(Err("not valid JSON file."))?;
-
-        let json_data = json
-            .get::<HashMap<String, JsonValue>>()
-            .ok_or("expected JSON document to be an object.")?
-            .get("data")
-            .ok_or("expected JSON document to have key `data`.")?
-            .get::<Vec<JsonValue>>()
-            .ok_or("expected `json.data` to be an array.")?;
-
-        Ok(Timings {
-            data: json_data
-                .iter()
-                .map(Timing::try_from)
-                .collect::<Result<_, _>>()?,
-        })
-    }
+fn median_nanos(year: u16, day: Day, id: &str) -> Option<f64> {
+    let path = criterion_dir()
+        .join(format!("{year}-{day}"))
+        .join(id)
+        .join("new")
+        .join("estimates.json");
+    let json: JsonValue = fs::read_to_string(path).ok()?.parse().ok()?;
+    json["median"]["point_estimate"].get().copied()
 }
 
-/* -------------------------------------------------------------------------- */
-
-impl From<&Timing> for JsonValue {
-    fn from(value: &Timing) -> Self {
-        let mut map: HashMap<String, JsonValue> = HashMap::new();
-
-        map.insert("year".into(), JsonValue::Number(f64::from(value.year)));
-        map.insert("day".into(), JsonValue::String(value.day.to_string()));
-        map.insert("total_nanos".into(), JsonValue::Number(value.total_nanos));
-
-        let parse = value.parse.clone().map(JsonValue::String);
-        let part_1 = value.part_1.clone().map(JsonValue::String);
-        let part_2 = value.part_2.clone().map(JsonValue::String);
-
-        map.insert("parse".into(), parse.unwrap_or(JsonValue::Null));
-
-        map.insert(
-            "part_1".into(),
-            match part_1 {
-                Some(x) => x,
-                None => JsonValue::Null,
-            },
-        );
-
-        map.insert(
-            "part_2".into(),
-            match part_2 {
-                Some(x) => x,
-                None => JsonValue::Null,
-            },
-        );
-
-        JsonValue::Object(map)
-    }
-}
-
-impl TryFrom<&JsonValue> for Timing {
-    type Error = String;
-
-    fn try_from(value: &JsonValue) -> Result<Self, Self::Error> {
-        let json = value
-            .get::<HashMap<String, JsonValue>>()
-            .ok_or("Expected timing to be a JSON object.")?;
-
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let year = json
-            .get("year")
-            .and_then(|v| v.get::<f64>())
-            .map(|&y| y as u16)
-            .ok_or("Expected timing.year to be a number.")?;
-
-        let day = json
-            .get("day")
-            .and_then(|v| v.get::<String>())
-            .and_then(|day| Day::from_str(day).ok())
-            .ok_or("Expected timing.day to be a Day struct.")?;
-
-        let parse = json.get("parse").and_then(|v| v.get::<String>());
-
-        let part_1 = json
-            .get("part_1")
-            .map(|v| if v.is_null() { None } else { v.get::<String>() })
-            .ok_or("Expected timing.part_1 to be null or string.")?;
-
-        let part_2 = json
-            .get("part_2")
-            .map(|v| if v.is_null() { None } else { v.get::<String>() })
-            .ok_or("Expected timing.part_2 to be null or string.")?;
-
-        let total_nanos = json
-            .get("total_nanos")
-            .and_then(|v| v.get::<f64>().copied())
-            .ok_or("Expected timing.total_nanos to be a number.")?;
-
-        Ok(Timing {
-            year,
-            day,
-            parse: parse.cloned(),
-            part_1: part_1.cloned(),
-            part_2: part_2.cloned(),
-            total_nanos,
-        })
-    }
-}
-
-/* -------------------------------------------------------------------------- */
-
-#[cfg(all(test, feature = "test_lib"))]
-mod tests {
-    use crate::day;
-
-    use super::{Timing, Timings};
-
-    fn get_mock_timings() -> Timings {
-        Timings {
-            data: vec![
-                Timing {
-                    year: 2026,
-                    day: day!(1),
-                    parse: None,
-                    part_1: Some("10ms".into()),
-                    part_2: Some("20ms".into()),
-                    total_nanos: 3e+10,
-                },
-                Timing {
-                    year: 2026,
-                    day: day!(2),
-                    parse: None,
-                    part_1: Some("30ms".into()),
-                    part_2: Some("40ms".into()),
-                    total_nanos: 7e+10,
-                },
-                Timing {
-                    year: 2026,
-                    day: day!(4),
-                    parse: None,
-                    part_1: Some("40ms".into()),
-                    part_2: None,
-                    total_nanos: 4e+10,
-                },
-            ],
-        }
-    }
-
-    mod deserialization {
-        use crate::{day, template::timings::Timings};
-
-        #[test]
-        fn handles_json_timings() {
-            let json = r#"{ "data": [{ "year": 2026, "day": "01", "part_1": "1ms", "part_2": null, "total_nanos": 1000000000 }] }"#.to_string();
-            let timings = Timings::try_from(json).unwrap();
-            assert_eq!(timings.data.len(), 1);
-            let timing = timings.data.first().unwrap();
-            assert_eq!(timing.day, day!(1));
-            assert_eq!(timing.part_1, Some("1ms".to_string()));
-            assert_eq!(timing.part_2, None);
-            assert_eq!(timing.total_nanos, 1_000_000_000_f64);
-        }
-
-        #[test]
-        fn handles_empty_timings() {
-            let json = r#"{ "data": [] }"#.to_string();
-            let timings = Timings::try_from(json).unwrap();
-            assert_eq!(timings.data.len(), 0);
-        }
-
-        #[test]
-        #[should_panic]
-        fn panics_for_invalid_json() {
-            let json = r#"{}"#.to_string();
-            Timings::try_from(json).unwrap();
-        }
-
-        #[test]
-        #[should_panic]
-        fn panics_for_malformed_timings() {
-            let json = r#"{ "data": [{ "day": "01" }, { "day": "26" }, { "day": "02", "part_2": null, "total_nanos": 0 }] }"#.to_string();
-            Timings::try_from(json).unwrap();
-        }
-    }
-
-    mod serialization {
-        use super::get_mock_timings;
-        use std::collections::HashMap;
-        use tinyjson::JsonValue;
-
-        #[test]
-        fn serializes_timings() {
-            let timings = get_mock_timings();
-            let value = JsonValue::from(timings);
-            assert_eq!(
-                value
-                    .get::<HashMap<String, JsonValue>>()
-                    .unwrap()
-                    .get("data")
-                    .unwrap()
-                    .get::<Vec<JsonValue>>()
-                    .unwrap()
-                    .len(),
-                3
-            );
-        }
-    }
-
-    mod is_day_complete {
-        use crate::{
-            day,
-            template::{
-                day::last_day,
-                timings::{Timing, Timings},
-            },
+fn solved_days() -> io::Result<Vec<(u16, Day)>> {
+    let mut days = vec![];
+    for year_dir in fs::read_dir("src/solutions")? {
+        let year_dir = year_dir?;
+        let Some(year) = year_dir.file_name().to_str().and_then(|y| y.parse().ok()) else {
+            continue;
         };
-
-        #[test]
-        fn handles_completed_days() {
-            let timings = Timings {
-                data: vec![Timing {
-                    year: 2026,
-                    day: day!(1),
-                    parse: None,
-                    part_1: Some("1ms".into()),
-                    part_2: Some("2ms".into()),
-                    total_nanos: 3_000_000_000_f64,
-                }],
-            };
-
-            assert!(timings.is_day_complete(2026, day!(1)));
-        }
-
-        #[test]
-        fn handles_partial_days() {
-            let timings = Timings {
-                data: vec![Timing {
-                    year: 2026,
-                    day: day!(1),
-                    parse: None,
-                    part_1: Some("1ms".into()),
-                    part_2: None,
-                    total_nanos: 1_000_000_000_f64,
-                }],
-            };
-
-            assert!(!timings.is_day_complete(2026, day!(1)));
-        }
-
-        #[test]
-        fn handles_last_day_without_part_two() {
-            let timings = Timings {
-                data: vec![Timing {
-                    year: 2026,
-                    day: last_day(2026),
-                    parse: None,
-                    part_1: Some("1ms".into()),
-                    part_2: None,
-                    total_nanos: 1_000_000_000_f64,
-                }],
-            };
-
-            assert!(timings.is_day_complete(2026, last_day(2026)));
-        }
-
-        #[test]
-        fn handles_uncompleted_days() {
-            let timings = Timings {
-                data: vec![Timing {
-                    year: 2026,
-                    day: day!(1),
-                    parse: None,
-                    part_1: None,
-                    part_2: None,
-                    total_nanos: 0.0,
-                }],
-            };
-
-            assert!(!timings.is_day_complete(2026, day!(1)));
+        for file in fs::read_dir(year_dir.path())? {
+            let name = file?.file_name();
+            if let Some(day) = name
+                .to_str()
+                .and_then(|n| n.strip_suffix(".rs"))
+                .and_then(|d| d.parse().ok())
+            {
+                days.push((year, day));
+            }
         }
     }
+    days.sort_unstable();
+    Ok(days)
+}
 
-    mod merge {
-        use crate::{
-            day,
-            template::timings::{Timing, Timings},
-        };
+fn parse_duration(s: &str) -> Option<f64> {
+    let (num, unit) = s.split_at(s.find(|c: char| !c.is_ascii_digit() && c != '.')?);
+    let scale = match unit {
+        "ns" => 1.0,
+        "µs" => 1e3,
+        "ms" => 1e6,
+        "s" => 1e9,
+        _ => return None,
+    };
+    Some(num.parse::<f64>().ok()? * scale)
+}
 
-        use super::get_mock_timings;
-
-        #[test]
-        fn handles_disjunct_timings() {
-            let timings = get_mock_timings();
-            let other = Timings {
-                data: vec![Timing {
-                    year: 2026,
-                    day: day!(3),
-                    parse: None,
-                    part_1: None,
-                    part_2: None,
-                    total_nanos: 0_f64,
-                }],
-            };
-            let merged = timings.merge(&other);
-            assert_eq!(merged.data.len(), 4);
-            assert_eq!(merged.data[0].day, day!(1));
-            assert_eq!(merged.data[1].day, day!(2));
-            assert_eq!(merged.data[2].day, day!(3));
-            assert_eq!(merged.data[3].day, day!(4));
-        }
-
-        #[test]
-        fn handles_overlapping_timings() {
-            let timings = get_mock_timings();
-
-            let other = Timings {
-                data: vec![Timing {
-                    year: 2026,
-                    day: day!(2),
-                    parse: None,
-                    part_1: None,
-                    part_2: None,
-                    total_nanos: 0_f64,
-                }],
-            };
-            let merged = timings.merge(&other);
-
-            assert_eq!(merged.data.len(), 3);
-            assert_eq!(merged.data[0].day, day!(1));
-            assert_eq!(merged.data[1].day, day!(2));
-            assert_eq!(merged.data[1].total_nanos, 0_f64);
-            assert_eq!(merged.data[2].day, day!(4));
-        }
-
-        #[test]
-        fn handles_empty_timings() {
-            let timings = Timings::default();
-            let other = get_mock_timings();
-            let merged = timings.merge(&other);
-            assert_eq!(merged.data.len(), 3);
-        }
-
-        #[test]
-        fn handles_empty_other_timings() {
-            let timings = get_mock_timings();
-            let other = Timings::default();
-            let merged = timings.merge(&other);
-            assert_eq!(merged.data.len(), 3);
-        }
-    }
+/// Times from the README's benchmark table rows, keyed by year and day. `-` cells are `None`.
+fn existing_timings(readme: &str) -> HashMap<(u16, Day), [Option<String>; 3]> {
+    readme
+        .lines()
+        .filter_map(|line| {
+            let (_, path) = line.split_once("](./src/solutions/")?;
+            let (year, rest) = path.split_once('/')?;
+            let (day, rest) = rest.split_once(".rs)")?;
+            let mut cells = rest
+                .split('`')
+                .skip(1)
+                .step_by(2)
+                .map(|c| (c != "-").then(|| c.to_string()));
+            Some((
+                (year.parse().ok()?, day.parse().ok()?),
+                [cells.next()?, cells.next()?, cells.next()?],
+            ))
+        })
+        .collect()
 }

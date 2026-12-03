@@ -8,6 +8,22 @@ publish = false
 
 [lib]
 doctest = false
+bench = false
+
+[[bin]]
+name = "advent_of_code"
+path = "src/main.rs"
+bench = false
+
+[[bin]]
+name = "aoc"
+path = "src/bin/aoc.rs"
+bench = false
+
+[[bench]]
+name = "aoc"
+harness = false
+path = "src/benches/aoc.rs"
 
 [profile.dhat]
 inherits = "release"
@@ -25,6 +41,7 @@ chrono = { version = "0.4.38", optional = true }
 dhat = { version = "0.3.3", optional = true }
 pico-args = "0.5.0"
 tinyjson = "2.5.1"
+criterion = "0.8"
 
 # Solution dependencies
 itertools = "0.15.0"

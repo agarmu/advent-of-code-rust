@@ -1,6 +1,7 @@
 use std::{env, fs};
 
 pub mod aoc_cli;
+pub mod bench;
 pub mod commands;
 pub mod runner;
 
@@ -95,6 +96,18 @@ macro_rules! solution {
                 return;
             };
             $( run_part($func, &parsed, YEAR, DAY, $part); )*
+        }
+
+        pub fn bench(c: &mut $crate::template::bench::Criterion) {
+            use $crate::template::bench::*;
+            let Some(input) = read_input(YEAR, DAY) else {
+                return;
+            };
+            let mut group = group(c, YEAR, DAY, input.len());
+            let Some(parsed) = bench_parse(&mut group, parse, input.as_str()) else {
+                return;
+            };
+            $( bench_part(&mut group, $part, $func, &parsed); )*
         }
     };
 }

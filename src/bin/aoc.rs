@@ -2,6 +2,7 @@ use std::process;
 
 use advent_of_code::template::Day;
 
+include!(concat!(env!("OUT_DIR"), "/modules.rs"));
 include!(concat!(env!("OUT_DIR"), "/solutions.rs"));
 
 #[cfg(feature = "dhat-heap")]
@@ -14,7 +15,7 @@ fn main() {
         args.next().and_then(|y| y.parse::<u16>().ok()),
         args.next().and_then(|d| d.parse::<Day>().ok()),
     ) else {
-        eprintln!("Usage: aoc <year> <day> [--time] [--submit <part>]");
+        eprintln!("Usage: aoc <year> <day> [--submit <part>]");
         process::exit(1);
     };
 
