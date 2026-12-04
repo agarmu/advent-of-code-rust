@@ -9,7 +9,7 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 ## Benchmarks
 
 <details>
-<summary>2023 (Total: 133.44ms)</summary>
+<summary>2023 (Total: 133.31ms)</summary>
 
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
@@ -30,7 +30,7 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 </details>
 
 <details>
-<summary>2024 (Total: 56.74ms)</summary>
+<summary>2024 (Total: 56.79ms)</summary>
 
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
@@ -55,17 +55,18 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 </details>
 
 <details>
-<summary>2026 (Total: 0.20ms)</summary>
+<summary>2026 (Total: 0.26ms)</summary>
 
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
 | [Day 1](./src/solutions/2026/01.rs) | `5.5µs` | `1.7µs` | `1.7µs` |
 | [Day 2](./src/solutions/2026/02.rs) | `45.0ns` | `49.0ns` | `7.0ns` |
 | [Day 3](./src/solutions/2026/03.rs) | `16.6µs` | `12.5µs` | `159.3µs` |
+| [Day 4](./src/solutions/2026/04.rs) | `37.1µs` | `14.6µs` | `15.3µs` |
 
 </details>
 
-**Overall total: 190.38ms**
+**Overall total: 190.36ms**
 <!--- benchmarking table --->
 
 ---
