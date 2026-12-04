@@ -49,7 +49,9 @@ impl<T> FallbackResult for Option<T> {
 }
 
 /// Rejects nested `Option`/`Result` outputs via autoref dispatch on `&Result<T, String>`.
-#[diagnostic::on_unimplemented(message = "nested `Option` or `Result` return types are not allowed")]
+#[diagnostic::on_unimplemented(
+    message = "nested `Option` or `Result` return types are not allowed"
+)]
 pub trait FlatOutput {}
 
 pub trait RejectNested {
@@ -96,11 +98,11 @@ pub fn finish_part<T: Display>(
     }
 }
 
-pub fn finish_parse<T>(result: Result<T, String>, duration: Duration) -> Option<T> {
+pub fn finish_parse<T>(result: Result<T, String>, duration: Duration, label: &str) -> Option<T> {
     print!("\r");
     match result {
         Ok(parsed) => {
-            println!("Parser:{}", format_duration(&duration));
+            println!("{label}:{}", format_duration(&duration));
             Some(parsed)
         }
         Err(e) => {
@@ -109,7 +111,7 @@ pub fn finish_parse<T>(result: Result<T, String>, duration: Duration) -> Option<
             } else {
                 format!(" {e}")
             };
-            println!("Parser: ✖{suffix}             ");
+            println!("{label}: ✖{suffix}             ");
             None
         }
     }

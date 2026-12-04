@@ -25,11 +25,12 @@ pub fn group(
 
 pub fn bench_parse<I: Copy, P>(
     group: &mut BenchmarkGroup<'_, WallTime>,
+    name: &str,
     func: fn(I) -> P,
     input: I,
 ) {
     let func = black_box(func);
-    group.bench_function("parse", |b| b.iter(|| func(black_box(input))));
+    group.bench_function(name, |b| b.iter(|| func(black_box(input))));
 }
 
 pub fn bench_part<I: Copy, T>(

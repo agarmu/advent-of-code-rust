@@ -51,7 +51,7 @@ macro_rules! __take_result {
     }};
 }
 
-/// Runs a part on the parsed example input, e.g. `example!(part_one)`.
+/// Runs a part on its parsed example input, e.g. `example!(part_one)`.
 /// Pass a part number to use that part's own example file, e.g. `example!(part_two, 2)` reads `DD-2.txt`.
 #[macro_export]
 macro_rules! example {
@@ -63,7 +63,7 @@ macro_rules! example {
     };
     (@run $part:ident, $input:expr) => {{
         let __input = $input;
-        let __parsed = $crate::__take_result!(parse(__input.as_str())).unwrap();
+        let __parsed = $crate::__take_result!(__parsers::$part(__input.as_str())).unwrap();
         $part(&__parsed)
     }};
 }
@@ -86,28 +86,31 @@ pub fn get_path_for_solution(year: u16, day: Day) -> String {
 /// Creates the constants `YEAR` and `DAY` and the `run` function that sets up the input and runner for each part.
 ///
 /// The optional, third parameter (1 or 2) allows you to only run a single part of the solution.
+/// Alternatively, pass two parser names, e.g. `solution!(2026, 4, parse_one, parse_two)`,
+/// to parse the input separately for each part instead of using `parse`.
 #[macro_export]
 macro_rules! solution {
     ($year:expr, $day:expr) => {
-        $crate::solution!(@impl $year, $day, [part_one, 1] [part_two, 2]);
+        $crate::solution!(@shared $year, $day, [part_one, 1] [part_two, 2]);
     };
     ($year:expr, $day:expr, 1) => {
-        $crate::solution!(@impl $year, $day, [part_one, 1]);
+        $crate::solution!(@shared $year, $day, [part_one, 1]);
     };
     ($year:expr, $day:expr, 2) => {
-        $crate::solution!(@impl $year, $day, [part_two, 2]);
+        $crate::solution!(@shared $year, $day, [part_two, 2]);
+    };
+    ($year:expr, $day:expr, $parse_one:ident, $parse_two:ident) => {
+        $crate::solution!(@split $year, $day, [part_one, 1, $parse_one] [part_two, 2, $parse_two]);
     };
 
-    (@impl $year:expr, $day:expr, $( [$func:expr, $part:expr] )*) => {
-        pub const YEAR: u16 = $year;
-        /// The current day.
-        pub const DAY: $crate::template::Day = $crate::day!($day);
+    (@shared $year:expr, $day:expr, $( [$func:ident, $part:expr] )*) => {
+        $crate::solution!(@common $year, $day, $( [$func, parse] )*);
 
         pub fn run() {
             use $crate::template::runner::{finish_parse, finish_part, run_timed};
             let input = $crate::template::read_file("inputs", YEAR, DAY);
             let (raw, duration) = run_timed(parse, input.as_str());
-            let Some(parsed) = finish_parse($crate::__take_result!(raw), duration) else {
+            let Some(parsed) = finish_parse($crate::__take_result!(raw), duration, "Parser") else {
                 return;
             };
             $(
@@ -125,8 +128,50 @@ macro_rules! solution {
             let Ok(parsed) = $crate::__take_result!(parse(input.as_str())) else {
                 return;
             };
-            bench_parse(&mut group, parse, input.as_str());
+            bench_parse(&mut group, "parse", parse, input.as_str());
             $( bench_part(&mut group, $part, $func, &parsed); )*
+        }
+    };
+
+    (@split $year:expr, $day:expr, $( [$func:ident, $part:expr, $parser:ident] )*) => {
+        $crate::solution!(@common $year, $day, $( [$func, $parser] )*);
+
+        pub fn run() {
+            use $crate::template::runner::{finish_parse, finish_part, run_timed};
+            let input = $crate::template::read_file("inputs", YEAR, DAY);
+            $(
+                let (raw, duration) = run_timed(__parsers::$func, input.as_str());
+                let label = format!("Parser {}", $part);
+                if let Some(parsed) = finish_parse($crate::__take_result!(raw), duration, &label) {
+                    let (raw, duration) = run_timed($func, &parsed);
+                    finish_part($crate::__take_result!(raw), duration, YEAR, DAY, $part);
+                }
+            )*
+        }
+
+        pub fn bench(c: &mut $crate::template::bench::Criterion) {
+            use $crate::template::bench::*;
+            let Some(input) = read_input(YEAR, DAY) else {
+                return;
+            };
+            let mut group = group(c, YEAR, DAY, input.len());
+            $(
+                if let Ok(parsed) = $crate::__take_result!(__parsers::$func(input.as_str())) {
+                    bench_parse(&mut group, &format!("parse_{}", $part), __parsers::$func, input.as_str());
+                    bench_part(&mut group, $part, $func, &parsed);
+                }
+            )*
+        }
+    };
+
+    (@common $year:expr, $day:expr, $( [$func:ident, $parser:ident] )*) => {
+        pub const YEAR: u16 = $year;
+        /// The current day.
+        pub const DAY: $crate::template::Day = $crate::day!($day);
+
+        #[allow(unused_imports)]
+        mod __parsers {
+            $( pub(super) use super::$parser as $func; )*
         }
     };
 }
