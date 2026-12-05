@@ -1,5 +1,6 @@
 advent_of_code::solution!(2026, 5);
 
+use advent_of_code::util::Queue;
 use hashbrown::HashSet;
 
 pub(crate) enum Button {
@@ -96,25 +97,22 @@ pub fn part_one(input: &[Button]) -> Option<u64> {
 
 pub fn part_two(input: &[Button]) -> Option<u64> {
     let mut seen = [false; LIMIT + 1];
-    let mut queue = [0; LIMIT + 1];
+    let mut queue = Queue::<u32, { (LIMIT + 1).next_power_of_two() }>::new();
+    let mut chunk = [0; 64];
+    let mut sum = 0;
     seen[0] = true;
-    let (mut start, mut len, mut sum) = (0, 1, 0);
-    while start < len {
-        let (old, new) = queue.split_at_mut(len);
-        let mut added = 0;
+    queue.push(0);
+    while !queue.is_empty() {
+        let values = queue.pop_into(&mut chunk);
         for button in input {
-            button.press_each::<4>(&old[start..], |next| {
+            button.press_each::<4>(values, |next| {
                 let next = if next as usize <= LIMIT { next } else { 0 };
                 let fresh = !seen[next as usize];
                 seen[next as usize] = true;
-                if let Some(slot) = new.get_mut(added) {
-                    *slot = next;
-                }
-                added += usize::from(fresh);
+                queue.push_if(next, fresh);
                 sum += u64::from(fresh) * u64::from(next);
             });
         }
-        (start, len) = (len, len + added);
     }
     Some(sum)
 }
