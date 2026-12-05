@@ -3,8 +3,8 @@ advent_of_code::solution!(2026, 1);
 use advent_of_code::util::ParseExt;
 use itertools::Itertools;
 
-fn parse(input: &str) -> Option<Vec<u64>> {
-    input.iter_unsigned().collect_vec().into()
+fn parse(input: &str) -> Option<Box<[u64]>> {
+    input.iter_unsigned().collect::<Box<_>>().into()
 }
 
 fn counts(input: &[u64]) -> [usize; 1000] {

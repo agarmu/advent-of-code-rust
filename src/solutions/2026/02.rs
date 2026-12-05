@@ -36,12 +36,12 @@ impl Color {
     }
 }
 
-fn parse(input: &str) -> Vec<Color> {
+fn parse(input: &str) -> Box<[Color]> {
     let bytes = input.as_bytes().trim_ascii();
     let mut out = Vec::with_capacity(bytes.len() + 1);
     out.push(Color::Red);
     out.extend(bytes.iter().map(|&b| Color::from_byte(b)));
-    out
+    out.into_boxed_slice()
 }
 
 pub fn part_one(input: &[Color]) -> u32 {

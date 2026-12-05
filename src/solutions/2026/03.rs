@@ -26,7 +26,7 @@ impl BitLine {
 pub struct Grid {
     width: usize,
     height: usize,
-    trees: Vec<(u8, u8)>,
+    trees: Box<[(u8, u8)]>,
 }
 
 pub fn parse(input: &str) -> Option<Grid> {
@@ -53,7 +53,7 @@ pub fn parse(input: &str) -> Option<Grid> {
     Some(Grid {
         width,
         height,
-        trees,
+        trees: trees.into_boxed_slice(),
     })
 }
 
