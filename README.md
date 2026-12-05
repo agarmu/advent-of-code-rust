@@ -55,7 +55,7 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 </details>
 
 <details>
-<summary>2026 (Total: 0.26ms)</summary>
+<summary>2026 (Total: 0.35ms)</summary>
 
 | Day | Parse | Part 1 | Part 2 |
 | :---: | :---: | :---: | :---:  |
@@ -63,10 +63,11 @@ Solutions for [Advent of Code](https://adventofcode.com/) in [Rust](https://www.
 | [Day 2](./src/solutions/2026/02.rs) | `45.0ns` | `49.0ns` | `7.0ns` |
 | [Day 3](./src/solutions/2026/03.rs) | `16.6µs` | `12.5µs` | `159.3µs` |
 | [Day 4](./src/solutions/2026/04.rs) | `37.1µs` | `14.6µs` | `15.3µs` |
+| [Day 5](./src/solutions/2026/05.rs) | `152.0ns` | `3.4µs` | `78.6µs` |
 
 </details>
 
-**Overall total: 190.36ms**
+**Overall total: 190.45ms**
 <!--- benchmarking table --->
 
 ---
